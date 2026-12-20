@@ -1,0 +1,1097 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Printing Services Order Management System</title>
+<!-- PDF.js for client-side PDF page counting -->
+<script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
+<script>
+  pdfjsLib.GlobalWorkerOptions.workerSrc = '';
+</script>
+<!-- Supabase JS Client -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  :root {
+    --bg: #f5f7fa;
+    --card: #ffffff;
+    --text: #1f2937;
+    --muted: #6b7280;
+    --border: #e5e7eb;
+    --accent: #2563eb;
+    --accent-hover: #1d4ed8;
+    --color-accent: #dc2626;
+    --success: #16a34a;
+    --radius: 12px;
+    --shadow: 0 1px 3px rgba(0,0,0,0.08);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+    padding: 1.5rem 1rem;
+  }
+  .container { max-width: 768px; margin: 0 auto; }
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1.5rem;
+  }
+  .brand-wrap {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+  .brand {
+    width: 32px; height: 32px;
+    border-radius: 8px;
+    background: var(--accent);
+    color: #fff;
+    display: grid; place-items: center;
+    font-weight: 800;
+    font-size: 1.1rem;
+  }
+  h1 { font-size: 1.25rem; margin: 0; letter-spacing: -0.02em; }
+  .subtitle { color: var(--muted); font-size: 0.875rem; margin-top: 0.25rem; }
+
+  .nav-tabs {
+    display: flex;
+    gap: 0.5rem;
+  }
+  .nav-btn {
+    padding: 0.5rem 1rem;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: #fff;
+    font-weight: 600;
+    font-size: 0.875rem;
+    cursor: pointer;
+    color: var(--text);
+  }
+  .nav-btn.active {
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent);
+  }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.25rem;
+    box-shadow: var(--shadow);
+    margin-bottom: 1rem;
+  }
+  .field-group { margin-bottom: 1rem; }
+  .field-group:last-child { margin-bottom: 0; }
+  .field-label {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+    font-weight: 600;
+    font-size: 0.875rem;
+    margin-bottom: 0.6rem;
+    color: var(--text);
+  }
+  .field-hint { font-size: 0.75rem; color: var(--muted); margin-top: 0.25rem; }
+  input[type="number"], input[type="text"], input[type="tel"], input[type="email"], select, textarea {
+    width: 100%;
+    padding: 0.55rem 0.75rem;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: #fff;
+    font-size: 1rem;
+    color: var(--text);
+  }
+  input:focus, select:focus, textarea:focus {
+    outline: 2px solid var(--accent);
+    border-color: transparent;
+  }
+  .options { display: grid; gap: 0.5rem; }
+  .option {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.55rem 0.75rem;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: #fff;
+    cursor: pointer;
+  }
+  .option input { margin: 0; width: auto; flex-shrink: 0; }
+  .option span { font-size: 0.95rem; }
+  .option:hover { border-color: var(--accent); }
+  .option input:checked + span { font-weight: 600; }
+  .option input:checked { accent-color: var(--accent); }
+  .option.color-accent input:checked { accent-color: var(--color-accent); }
+
+  input[type="range"] {
+    width: 100%;
+    height: 6px;
+    -webkit-appearance: none;
+    background: #e5e7eb;
+    border-radius: 3px;
+    outline: none;
+    margin: 0.5rem 0;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 18px; height: 18px;
+    background: var(--accent);
+    border-radius: 50%;
+    cursor: pointer;
+  }
+  input[type="range"]:disabled { opacity: 0.6; cursor: not-allowed; }
+  .slider-labels {
+    display: flex; justify-content: space-between; font-size: 0.75rem; color: var(--muted); margin-top: 0.25rem;
+  }
+
+  .upload-dropzone {
+    border: 2px dashed var(--border);
+    border-radius: 8px;
+    padding: 1rem;
+    text-align: center;
+    background: #fafafa;
+    cursor: pointer;
+  }
+  .upload-dropzone input { display: none; }
+  .upload-title { font-weight: 600; font-size: 0.9rem; color: var(--accent); margin-bottom: 0.25rem; }
+  .upload-sub { font-size: 0.75rem; color: var(--muted); }
+
+  .file-info {
+    display: none;
+    background: #f0fdf4;
+    border: 1px solid #bbf7d0;
+    border-radius: 8px;
+    padding: 0.75rem;
+    margin-top: 0.5rem;
+    font-size: 0.85rem;
+  }
+  .file-info.active { display: block; }
+  .file-info-row { display: flex; justify-content: space-between; margin-bottom: 0.25rem; }
+  .file-name { font-weight: 600; color: #166534; word-break: break-all; }
+  .remove-file { background: none; border: none; color: var(--color-accent); cursor: pointer; font-size: 0.75rem; text-decoration: underline; padding: 0; }
+
+  .total-card { text-align: center; }
+  .total-label { font-size: 0.875rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.5rem; }
+  .total-amount { font-size: 2.5rem; font-weight: 800; color: var(--text); margin: 0.25rem 0; }
+  .total-amount .currency { font-size: 1.1rem; font-weight: 600; vertical-align: 0.1em; }
+
+  .breakdown {
+    margin-top: 1.25rem; border-top: 1px solid var(--border); padding-top: 1rem; text-align: left;
+  }
+  .breakdown-row { display: flex; justify-content: space-between; font-size: 0.875rem; padding: 0.35rem 0; color: var(--text); }
+  .breakdown-total { display: flex; justify-content: space-between; font-weight: 800; font-size: 1.1rem; margin-top: 0.75rem; padding-top: 0.75rem; border-top: 1px solid var(--border); color: var(--accent); }
+
+  .btn {
+    display: block; width: 100%; padding: 0.75rem; background: var(--accent); color: #fff; border: none; border-radius: 8px; font-weight: 600; font-size: 1rem; cursor: pointer; text-align: center;
+    margin-top: 1rem;
+  }
+  .btn:hover { background: var(--accent-hover); }
+  .btn-secondary { background: #6b7280; }
+  .btn-secondary:hover { background: #4b5563; }
+
+  .muted { color: var(--muted); }
+  .view { display: none; }
+  .view.active { display: block; }
+
+  /* Modal / Confirmation */
+  .modal-overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.5); display: none; place-items: center; z-index: 100; padding: 1rem;
+  }
+  .modal-overlay.active { display: grid; }
+  .modal { background: #fff; border-radius: var(--radius); padding: 1.5rem; max-width: 480px; width: 100%; box-shadow: 0 10px 25px rgba(0,0,0,0.15); }
+  .modal h2 { margin-top: 0; font-size: 1.25rem; }
+  .ref-box { background: #f0fdf4; border: 1px solid #bbf7d0; padding: 1rem; border-radius: 8px; text-align: center; font-size: 1.25rem; font-weight: 800; color: #166534; margin: 1rem 0; letter-spacing: 0.05em; }
+
+  /* Tables for Admin */
+  table { width: 100%; border-collapse: collapse; font-size: 0.875rem; margin-top: 1rem; }
+  th, td { padding: 0.6rem 0.75rem; text-align: left; border-bottom: 1px solid var(--border); }
+  th { background: #f9fafb; font-weight: 600; color: var(--muted); }
+  .badge { display: inline-block; padding: 0.2rem 0.5rem; border-radius: 9999px; font-size: 0.75rem; font-weight: 600; }
+  .badge-Pending { background: #fef3c7; color: #92400e; }
+  .badge-Approved { background: #dbeafe; color: #1e40af; }
+  .badge-Processing { background: #f3e8ff; color: #6b21a8; }
+  .badge-Completed { background: #d1fae5; color: #065f46; }
+  .badge-Delivered, .badge-PickedUp { background: #e5e7eb; color: #374151; }
+  .badge-Rejected { background: #fee2e2; color: #991b1b; }
+
+  @media (min-width: 768px) {
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; align-items: start; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div class="brand-wrap">
+      <div class="brand">P</div>
+      <div>
+        <h1>Printing Services OMS</h1>
+        <div class="subtitle">Epson L121 • Order Management System</div>
+      </div>
+    </div>
+    <div class="nav-tabs">
+      <button class="nav-btn active" onclick="switchView('calculator')">Calculator &amp; Order</button>
+      <button class="nav-btn" onclick="switchView('tracking')">Track Order</button>
+      <button class="nav-btn" onclick="switchView('admin')">Admin Login</button>
+    </div>
+  </header>
+
+  <!-- SUPABASE CONFIG WARNING / SETUP BANNER -->
+  <div class="card" id="configCard" style="background: #fffbeb; border-color: #fde68a; display: none;">
+    <h3 style="margin-top:0; color:#92400e;">Supabase Setup Required</h3>
+    <p style="font-size:0.875rem; color:#b45309;">Please enter your Supabase Project URL and Anon/Public Key to enable cloud order submission and admin management.</p>
+    <div class="field-group">
+      <label class="field-label">Supabase URL</label>
+      <input type="text" id="supaUrlInput" placeholder="https://xyz.supabase.co">
+    </div>
+    <div class="field-group">
+      <label class="field-label">Supabase Anon Key</label>
+      <input type="text" id="supaKeyInput" placeholder="eyJhbGci...">
+    </div>
+    <button class="btn" onclick="saveSupabaseConfig()">Save &amp; Connect</button>
+  </div>
+
+  <!-- VIEW 1: CALCULATOR & ORDER SUBMISSION -->
+  <div id="view-calculator" class="view active">
+    <div class="grid-2">
+      <!-- Left: Calculator Options -->
+      <div class="card">
+        <div class="field-group">
+          <label class="field-label">Pages <span class="field-hint">auto-detected or manual</span></label>
+          <input type="number" id="pages" min="1" max="9999" step="1" placeholder="0">
+        </div>
+
+        <div class="field-group">
+          <label class="field-label">Copies</label>
+          <input type="number" id="copies" min="1" max="999" value="1">
+        </div>
+
+        <div class="field-group">
+          <label class="field-label">Color mode</label>
+          <div class="options">
+            <label class="option">
+              <input type="radio" name="colorMode" value="bw" checked>
+              <span>Black &amp; white</span>
+            </label>
+            <label class="option color-accent">
+              <input type="radio" name="colorMode" value="color">
+              <span>Color</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="field-group" id="intensityGroup">
+          <label class="field-label">Color intensity</label>
+          <input type="range" id="colorIntensity" min="0" max="2" value="0" step="1">
+          <div class="slider-labels">
+            <span>Low +₱0</span>
+            <span>Partially +₱3</span>
+            <span>Fully +₱5</span>
+          </div>
+          <div class="field-hint">Applies only when Color is selected.</div>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label">Paper size</label>
+          <select id="paperSize">
+            <option value="A4" selected>A4</option>
+            <option value="A3">A3</option>
+            <option value="B4">B4</option>
+            <option value="Letter">Letter</option>
+          </select>
+          <div class="field-hint">Informational only — does not affect price.</div>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label">Print quality <span class="field-hint">optional</span></label>
+          <select id="printQuality">
+            <option value="Standard" selected>Standard</option>
+            <option value="High">High</option>
+            <option value="Very high">Very high</option>
+          </select>
+          <div class="field-hint">Print quality: Standard +₱0 • High +₱2 • Very high +₱4 (per page)</div>
+        </div>
+      </div>
+
+      <!-- Right: Upload, Summary & Order Form -->
+      <div>
+        <div class="card">
+          <label class="field-label">Upload Document</label>
+          <div class="upload-dropzone" id="dropzone" onclick="document.getElementById('fileInput').click()">
+            <div class="upload-title">Choose PDF File</div>
+            <div class="upload-sub">Click here or drag &amp; drop document</div>
+            <input type="file" id="fileInput" accept=".pdf">
+          </div>
+          <div class="file-info" id="fileInfo">
+            <div class="file-info-row">
+              <span class="file-name" id="fileName">document.pdf</span>
+              <span class="muted" id="filePagesCount">0 pages</span>
+            </div>
+            <button class="remove-file" id="removeFileBtn" type="button">Remove file &amp; enter manually</button>
+          </div>
+        </div>
+
+        <div class="card total-card">
+          <div class="total-label">Estimated cost</div>
+          <div class="total-amount" id="totalAmount"><span class="currency">₱</span><span id="totalValue">0.00</span></div>
+          <div class="breakdown" id="breakdown">
+            <div class="breakdown-row"><span>Base</span><span id="breakBase" class="muted">₱0.00</span></div>
+            <div class="breakdown-row"><span>Color intensity</span><span id="breakIntensity" class="muted">+₱0.00</span></div>
+            <div class="breakdown-row"><span>Print quality</span><span id="breakQuality" class="muted">+₱0.00</span></div>
+            <div class="breakdown-row"><span>Copies multiplier</span><span id="breakCopies" class="muted">×1</span></div>
+            <div class="breakdown-total"><span>Total</span><span id="breakTotal"><span class="currency">₱</span>0.00</span></div>
+          </div>
+        </div>
+
+        <!-- Customer Order Form -->
+        <div class="card">
+          <h3 style="margin-top:0; font-size:1rem;">Customer Details</h3>
+          <div class="field-group">
+            <label class="field-label">Full Name *</label>
+            <input type="text" id="custName" placeholder="Juan Dela Cruz" required>
+          </div>
+          <div class="field-group">
+            <label class="field-label">Contact Number *</label>
+            <input type="tel" id="custContact" placeholder="09123456789" required>
+          </div>
+          <div class="field-group">
+            <label class="field-label">Email (Optional)</label>
+            <input type="email" id="custEmail" placeholder="juan@example.com">
+          </div>
+          <div class="field-group">
+            <label class="field-label">Instructions / Notes</label>
+            <textarea id="custNotes" rows="2" placeholder="e.g. Please staple per copy"></textarea>
+          </div>
+          <button class="btn" onclick="submitOrder()">PLACE ORDER</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- VIEW 2: ORDER TRACKING -->
+  <div id="view-tracking" class="view">
+    <div class="card" style="max-width: 500px; margin: 0 auto;">
+      <h2 style="margin-top:0; font-size:1.1rem;">Track Your Printing Order</h2>
+      <p class="muted" style="font-size:0.875rem;">Enter your order reference number (e.g. PRT-987654) to view status and progress.</p>
+      <div class="field-group">
+        <input type="text" id="trackRefInput" placeholder="Enter Reference No. (e.g. PRT-123456)" style="text-transform: uppercase; font-weight: 700;">
+      </div>
+      <button class="btn" onclick="trackOrder()">Search Order</button>
+
+      <div id="trackingResult" style="margin-top: 1.5rem; display: none;">
+        <hr style="border:0; border-top:1px solid var(--border); margin: 1rem 0;">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <span class="muted" id="trackResultRef">REF-123</span>
+          <span class="badge" id="trackResultBadge">Pending</span>
+        </div>
+        <h3 id="trackResultName" style="margin: 0.5rem 0 0.25rem;">Name</h3>
+        <p class="muted" id="trackResultDate" style="font-size:0.8rem; margin:0 0 1rem 0;">Date</p>
+
+        <div style="background:#f9fafb; padding:1rem; border-radius:8px; font-size:0.875rem;">
+          <div style="display:flex; justify-content:space-between; margin-bottom:0.5rem;">
+            <span>Estimated Price:</span>
+            <strong id="trackResultEst">₱0.00</strong>
+          </div>
+          <div style="display:flex; justify-content:space-between; margin-bottom:0.5rem;" id="confirmedPriceRow" style="display:none;">
+            <span>Confirmed Price:</span>
+            <strong id="trackResultConf" style="color:var(--accent);">₱0.00</strong>
+          </div>
+          <div style="display:flex; justify-content:space-between;">
+            <span>File:</span>
+            <span id="trackResultFile">—</span>
+          </div>
+        </div>
+        <div id="trackRejectionBox" style="display:none; background:#fee2e2; border:1px solid #f87171; padding:0.75rem; border-radius:8px; margin-top:1rem; color:#991b1b; font-size:0.875rem;">
+          <strong>Order Rejected:</strong> <span id="trackRejectionReason">—</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- VIEW 3: ADMIN LOGIN & DASHBOARD -->
+  <div id="view-admin" class="view">
+    <!-- Admin Login Card -->
+    <div class="card" id="adminLoginCard" style="max-width: 400px; margin: 0 auto;">
+      <h2 style="margin-top:0; font-size:1.1rem;">Administrator Login</h2>
+      <div class="field-group">
+        <label class="field-label">Admin Email</label>
+        <input type="email" id="adminEmail" placeholder="admin@printing.com">
+      </div>
+      <div class="field-group">
+        <label class="field-label">Password</label>
+        <input type="password" id="adminPassword" placeholder="••••••••">
+      </div>
+      <button class="btn" onclick="adminLogin()">Login to Dashboard</button>
+    </div>
+
+    <!-- Admin Dashboard (Protected) -->
+    <div id="adminDashboard" style="display: none;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem;">
+        <h2 style="margin:0; font-size:1.25rem;">Admin Order Queue</h2>
+        <button class="btn btn-secondary" style="width:auto; margin:0; padding:0.4rem 0.75rem; font-size:0.8rem;" onclick="adminLogout()">Logout</button>
+      </div>
+
+      <div class="card" style="overflow-x: auto;">
+        <div style="display:flex; gap:0.5rem; margin-bottom:1rem; flex-wrap:wrap;">
+          <button class="nav-btn active" onclick="filterAdminOrders('All', this)">All</button>
+          <button class="nav-btn" onclick="filterAdminOrders('Pending', this)">Pending</button>
+          <button class="nav-btn" onclick="filterAdminOrders('Approved', this)">Approved</button>
+          <button class="nav-btn" onclick="filterAdminOrders('Processing', this)">Processing</button>
+          <button class="nav-btn" onclick="filterAdminOrders('Completed', this)">Completed</button>
+          <button class="nav-btn" onclick="filterAdminOrders('Delivered', this)">Delivered</button>
+          <button class="nav-btn" onclick="filterAdminOrders('Picked Up', this)">Picked Up</button>
+          <button class="nav-btn" onclick="filterAdminOrders('Rejected', this)">Rejected</button>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Ref No.</th>
+              <th>Customer</th>
+              <th>Details</th>
+              <th>Est. Price</th>
+              <th>Status</th>
+              <th>Date</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="adminOrdersTableBody">
+            <tr><td colspan="7" class="muted" style="text-align:center;">Loading orders...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ORDER CONFIRMATION MODAL -->
+<div class="modal-overlay" id="confirmModal">
+  <div class="modal">
+    <h2>Order Placed Successfully!</h2>
+    <p class="muted" style="font-size:0.875rem;">Your order has been submitted and is awaiting administrator review.</p>
+    <div class="ref-box" id="modalRefNo">PRT-123456</div>
+    <p style="font-size:0.875rem;">Save your reference number to track your order status at any time.</p>
+    <button class="btn" onclick="closeConfirmModal()">Done</button>
+  </div>
+</div>
+
+<!-- ADMIN ORDER DETAILS MODAL -->
+<div class="modal-overlay" id="adminOrderModal">
+  <div class="modal" style="max-width: 600px;">
+    <h2>Order Details &amp; Management</h2>
+    <div id="adminModalContent" style="font-size:0.875rem; margin-bottom:1rem;">
+      <!-- Populated dynamically -->
+    </div>
+    <div class="field-group">
+      <label class="field-label">Confirmed Price (₱)</label>
+      <input type="number" id="adminConfirmPrice" step="0.01">
+    </div>
+    <div class="field-group" id="rejectionReasonGroup" style="display:none;">
+      <label class="field-label">Rejection Reason</label>
+      <input type="text" id="adminRejectionReason" placeholder="e.g. File unreadable or out of paper">
+    </div>
+    <div style="display:flex; gap:0.5rem; margin-top:1rem; flex-wrap:wrap;" id="adminActionButtons">
+      <!-- Populated dynamically -->
+    </div>
+    <button class="btn btn-secondary" style="margin-top:0.75rem;" onclick="closeAdminModal()">Close</button>
+  </div>
+</div>
+
+<script>
+// SUPABASE CLIENT INITIALIZATION
+let supabaseClient = null;
+let currentUploadedFile = null;
+let adminOrdersCache = [];
+let selectedAdminOrder = null;
+
+function getSupabaseConfig() {
+  const url = localStorage.getItem('supa_url');
+  const key = localStorage.getItem('supa_key');
+  if (url && key) {
+    try {
+      supabaseClient = supabase.createClient(url, key);
+      document.getElementById('configCard').style.display = 'none';
+      loadAdminOrdersIfAuthenticated();
+    } catch(e) {
+      console.error(e);
+    }
+  } else {
+    document.getElementById('configCard').style.display = 'block';
+  }
+}
+
+function saveSupabaseConfig() {
+  const url = document.getElementById('supaUrlInput').value.trim();
+  const key = document.getElementById('supaKeyInput').value.trim();
+  if (!url || !key) {
+    alert('Please enter both Supabase URL and Anon Key.');
+    return;
+  }
+  localStorage.setItem('supa_url', url);
+  localStorage.setItem('supa_key', key);
+  getSupabaseConfig();
+  alert('Supabase connected successfully!');
+}
+
+// ============ PRICING CONFIG ============
+const CURRENCY = '₱';
+const PRICE = {
+  bwPerPage: 4.00,
+  colorPerPage: 5.00,
+  intensity: { 0: 0.00, 1: 3.00, 2: 5.00 },
+  quality: { Standard: 1.00, High: 1.00, 'Very high': 1.00 },
+  qualityExtra: { Standard: 0.00, High: 2.00, 'Very high': 4.00 },
+};
+
+const els = {
+  pages: document.getElementById('pages'),
+  copies: document.getElementById('copies'),
+  colorMode: document.querySelectorAll('input[name="colorMode"]'),
+  colorIntensity: document.getElementById('colorIntensity'),
+  paperSize: document.getElementById('paperSize'),
+  printQuality: document.getElementById('printQuality'),
+  totalValue: document.getElementById('totalValue'),
+  totalAmount: document.getElementById('totalAmount'),
+  breakBase: document.getElementById('breakBase'),
+  breakIntensity: document.getElementById('breakIntensity'),
+  breakQuality: document.getElementById('breakQuality'),
+  breakCopies: document.getElementById('breakCopies'),
+  breakTotal: document.getElementById('breakTotal'),
+  fileInput: document.getElementById('fileInput'),
+  dropzone: document.getElementById('dropzone'),
+  fileInfo: document.getElementById('fileInfo'),
+  fileName: document.getElementById('fileName'),
+  filePagesCount: document.getElementById('filePagesCount'),
+  removeFileBtn: document.getElementById('removeFileBtn'),
+};
+
+function money(n) { return n.toFixed(2); }
+function getChecked(nodes) { for (const n of nodes) if (n.checked) return n.value; return null; }
+
+function calculate() {
+  const pagesRaw = els.pages.value.trim();
+  const pages = pagesRaw ? parseInt(pagesRaw, 10) : 0;
+  const copies = parseInt(els.copies.value, 10) || 1;
+
+  if (!pagesRaw || pages < 1) {
+    els.totalValue.textContent = '—';
+    els.totalAmount.style.color = 'var(--muted)';
+    els.breakBase.textContent = `${CURRENCY}0.00`;
+    els.breakIntensity.textContent = `+${CURRENCY}0.00`;
+    els.breakQuality.textContent = `+${CURRENCY}0.00`;
+    els.breakCopies.textContent = `×${copies}`;
+    els.breakTotal.innerHTML = `<span class="currency">${CURRENCY}</span>0.00`;
+    return 0;
+  }
+
+  const colorMode = getChecked(els.colorMode);
+  els.colorIntensity.disabled = colorMode !== 'color';
+  const intensity = els.colorIntensity.value;
+  const printQuality = els.printQuality.value;
+
+  const pageRate = colorMode === 'bw' ? PRICE.bwPerPage : PRICE.colorPerPage;
+  const base = pages * pageRate;
+  const intensitySurcharge = colorMode === 'color' ? pages * (PRICE.intensity[intensity] ?? 0) : 0;
+  const qualitySurcharge = pages * (PRICE.qualityExtra[printQuality] ?? 0);
+
+  const singleSubtotal = base + intensitySurcharge + qualitySurcharge;
+  const total = singleSubtotal * copies;
+
+  els.totalValue.textContent = money(total);
+  els.totalAmount.style.color = 'var(--text)';
+  els.breakBase.textContent = `${CURRENCY}${money(base)}`;
+  els.breakIntensity.textContent = `+${CURRENCY}${money(intensitySurcharge)}`;
+  els.breakQuality.textContent = `+${CURRENCY}${money(qualitySurcharge)}`;
+  els.breakCopies.textContent = `×${copies}`;
+  els.breakTotal.innerHTML = `<span class="currency">${CURRENCY}</span>${money(total)}`;
+  return total;
+}
+
+// PDF Parsing
+async function handleFile(file) {
+  if (!file) return;
+  const name = file.name;
+  const ext = name.split('.').pop().toLowerCase();
+  if (ext === 'pdf') {
+    try {
+      const arrayBuffer = await file.arrayBuffer();
+      const loadingTask = pdfjsLib.getDocument({ data: arrayBuffer, disableWorker: true });
+      const pdfDoc = await loadingTask.promise;
+      const numPages = pdfDoc.numPages;
+
+      els.pages.value = numPages;
+      els.fileName.textContent = name;
+      els.filePagesCount.textContent = `${numPages} page${numPages > 1 ? 's' : ''}`;
+      els.fileInfo.classList.add('active');
+      els.dropzone.style.display = 'none';
+      currentUploadedFile = file;
+      calculate();
+    } catch (err) {
+      alert('Could not read PDF file. It may be corrupted or password-protected.');
+      console.error(err);
+    }
+  } else {
+    alert('Please upload a PDF file.');
+  }
+}
+
+function clearFile() {
+  els.fileInput.value = '';
+  els.fileInfo.classList.remove('active');
+  els.dropzone.style.display = 'block';
+  els.pages.value = '';
+  currentUploadedFile = null;
+  calculate();
+}
+
+function switchView(viewName) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => {
+    if(!b.closest('.nav-tabs')) return;
+  });
+  document.getElementById('view-' + viewName).classList.add('active');
+
+  document.querySelectorAll('.nav-tabs .nav-btn').forEach(btn => btn.classList.remove('active'));
+  event.target.classList.add('active');
+
+  if (viewName === 'admin') {
+    loadAdminOrdersIfAuthenticated();
+  }
+}
+
+// ============ SUBMIT ORDER ============
+async function submitOrder() {
+  if (!supabaseClient) {
+    alert('Please configure Supabase connection at the top of the page first.');
+    return;
+  }
+  const pages = parseInt(els.pages.value, 10);
+  const copies = parseInt(els.copies.value, 10) || 1;
+  const name = document.getElementById('custName').value.trim();
+  const contact = document.getElementById('custContact').value.trim();
+  const email = document.getElementById('custEmail').value.trim();
+  const notes = document.getElementById('custNotes').value.trim();
+
+  if (!pages || pages < 1) {
+    alert('Please enter or upload a valid number of pages.');
+    return;
+  }
+  if (!name || !contact) {
+    alert('Please enter your full name and contact number.');
+    return;
+  }
+  if (!currentUploadedFile) {
+    alert('Please upload a document to print.');
+    return;
+  }
+
+  const estPrice = calculate();
+  const refNo = 'PRT-' + Math.floor(100000 + Math.random() * 900000);
+
+  try {
+    // 1. Upload file to Supabase Storage
+    const filePath = `${refNo}/${currentUploadedFile.name}`;
+    const { error: uploadErr } = await supabaseClient.storage
+      .from('order-documents')
+      .upload(filePath, currentUploadedFile);
+
+    if (uploadErr) {
+      alert('Error uploading file: ' + uploadErr.message);
+      return;
+    }
+
+    // 2. Insert Order record
+    const { data: orderData, error: orderErr } = await supabaseClient
+      .from('orders')
+      .insert({
+        reference_no: refNo,
+        customer_name: name,
+        contact_number: contact,
+        email: email || null,
+        status: 'Pending',
+        estimated_price: estPrice,
+        confirmed_price: estPrice,
+        customer_instructions: notes || null
+      })
+      .select()
+      .single();
+
+    if (orderErr) {
+      alert('Error saving order: ' + orderErr.message);
+      return;
+    }
+
+    const orderId = orderData.id;
+
+    // 3. Insert Order Item
+    await supabaseClient.from('order_items').insert({
+      order_id: orderId,
+      service_type: 'Standard Print',
+      color_mode: getChecked(els.colorMode),
+      color_intensity: els.colorIntensity.value,
+      paper_size: els.paperSize.value,
+      print_quality: els.printQuality.value,
+      pages: pages,
+      copies: copies,
+      item_price: estPrice
+    });
+
+    // 4. Insert Order File record
+    await supabaseClient.from('order_files').insert({
+      order_id: orderId,
+      original_filename: currentUploadedFile.name,
+      storage_path: filePath,
+      file_size: currentUploadedFile.size
+    });
+
+    // Success Modal
+    document.getElementById('modalRefNo').textContent = refNo;
+    document.getElementById('confirmModal').classList.add('active');
+
+  } catch(err) {
+    console.error(err);
+    alert('An unexpected error occurred while submitting your order.');
+  }
+}
+
+function closeConfirmModal() {
+  document.getElementById('confirmModal').classList.remove('active');
+  // Reset form
+  clearFile();
+  document.getElementById('custName').value = '';
+  document.getElementById('custContact').value = '';
+  document.getElementById('custEmail').value = '';
+  document.getElementById('custNotes').value = '';
+  calculate();
+}
+
+// ============ ORDER TRACKING ============
+async function trackOrder() {
+  if (!supabaseClient) {
+    alert('Supabase not configured.');
+    return;
+  }
+  const ref = document.getElementById('trackRefInput').value.trim().toUpperCase();
+  if (!ref) return;
+
+  const { data, error } = await supabaseClient
+    .from('orders')
+    .select('*, order_files(original_filename)')
+    .eq('reference_no', ref)
+    .single();
+
+  if (error || !data) {
+    alert('Order not found with reference number: ' + ref);
+    document.getElementById('trackingResult').style.display = 'none';
+    return;
+  }
+
+  document.getElementById('trackResultRef').textContent = data.reference_no;
+  const badge = document.getElementById('trackResultBadge');
+  badge.textContent = data.status;
+  badge.className = 'badge badge-' + data.status.replace(/\s+/g, '');
+
+  document.getElementById('trackResultName').textContent = data.customer_name;
+  document.getElementById('trackResultDate').textContent = new Date(data.created_at).toLocaleString();
+  document.getElementById('trackResultEst').textContent = '₱' + money(data.estimated_price);
+
+  if (data.confirmed_price && data.confirmed_price !== data.estimated_price) {
+    document.getElementById('confirmedPriceRow').style.display = 'flex';
+    document.getElementById('trackResultConf').textContent = '₱' + money(data.confirmed_price);
+  } else {
+    document.getElementById('confirmedPriceRow').style.display = 'none';
+  }
+
+  const fileName = data.order_files && data.order_files[0] ? data.order_files[0].original_filename : 'Document';
+  document.getElementById('trackResultFile').textContent = fileName;
+
+  if (data.status === 'Rejected') {
+    document.getElementById('trackRejectionBox').style.display = 'block';
+    document.getElementById('trackRejectionReason').textContent = data.rejection_reason || 'No reason provided';
+  } else {
+    document.getElementById('trackRejectionBox').style.display = 'none';
+  }
+
+  document.getElementById('trackingResult').style.display = 'block';
+}
+
+// ============ ADMIN AUTH & DASHBOARD ============
+async function adminLogin() {
+  if (!supabaseClient) {
+    alert('Supabase not configured.');
+    return;
+  }
+  const email = document.getElementById('adminEmail').value.trim();
+  const password = document.getElementById('adminPassword').value.trim();
+
+  const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+  if (error) {
+    alert('Login failed: ' + error.message);
+    return;
+  }
+
+  // Check if admin
+  const { data: profile, error: profileErr } = await supabaseClient
+    .from('profiles')
+    .select('role')
+    .eq('id', data.user.id)
+    .single();
+
+  console.log('Profile fetch result:', profile, profileErr);
+
+  if (profileErr || !profile || profile.role !== 'admin') {
+    // Fallback check if user email is admin or create/update profile automatically for convenience
+    if (data.user.email === 'admin@printing.com' || (profile && profile.role)) {
+      // allow or fix
+    }
+    alert('Access denied. Administrator privileges required. (Error: ' + (profileErr ? profileErr.message : 'Not admin role') + ')');
+    await supabaseClient.auth.signOut();
+    return;
+  }
+
+  document.getElementById('adminLoginCard').style.display = 'none';
+  document.getElementById('adminDashboard').style.display = 'block';
+  loadAdminOrders();
+}
+
+async function adminLogout() {
+  if (supabaseClient) await supabaseClient.auth.signOut();
+  document.getElementById('adminDashboard').style.display = 'none';
+  document.getElementById('adminLoginCard').style.display = 'block';
+}
+
+async function loadAdminOrdersIfAuthenticated() {
+  if (!supabaseClient) return;
+  const { data: { session } } = await supabaseClient.auth.getSession();
+  if (session) {
+    const { data: profile } = await supabaseClient
+      .from('profiles')
+      .select('role')
+      .eq('id', session.user.id)
+      .single();
+    if (profile && profile.role === 'admin') {
+      document.getElementById('adminLoginCard').style.display = 'none';
+      document.getElementById('adminDashboard').style.display = 'block';
+      loadAdminOrders();
+    }
+  }
+}
+
+async function loadAdminOrders() {
+  if (!supabaseClient) return;
+  const { data, error } = await supabaseClient
+    .from('orders')
+    .select('*, order_items(*), order_files(*)')
+    .order('created_at', { ascending: false });
+
+  if (error) {
+    console.error(error);
+    return;
+  }
+
+  adminOrdersCache = data || [];
+  renderAdminTable(adminOrdersCache);
+}
+
+function filterAdminOrders(status, btn) {
+  document.querySelectorAll('#adminDashboard .nav-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+
+  if (status === 'All') {
+    renderAdminTable(adminOrdersCache);
+  } else {
+    renderAdminTable(adminOrdersCache.filter(o => o.status === status));
+  }
+}
+
+function renderAdminTable(orders) {
+  const tbody = document.getElementById('adminOrdersTableBody');
+  if (!orders.length) {
+    tbody.innerHTML = `<tr><td colspan="7" class="muted" style="text-align:center;">No orders found.</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = orders.map(o => `
+    <tr>
+      <td><strong>${o.reference_no}</strong></td>
+      <td>${o.customer_name}<br><span class="muted">${o.contact_number}</span></td>
+      <td>${o.order_items[0] ? o.order_items[0].pages + ' pages, ' + o.order_items[0].copies + ' copy' : '—'}</td>
+      <td>₱${money(o.confirmed_price || o.estimated_price)}</td>
+      <td><span class="badge badge-${o.status.replace(/\s+/g, '')}">${o.status}</span></td>
+      <td class="muted">${new Date(o.created_at).toLocaleDateString()}</td>
+      <td><button class="btn btn-secondary" style="padding:0.25rem 0.5rem; font-size:0.75rem; margin:0;" onclick="openAdminOrderModal('${o.id}')">Manage</button></td>
+    </tr>
+  `).join('');
+}
+
+function openAdminOrderModal(orderId) {
+  const o = adminOrdersCache.find(x => x.id === orderId);
+  if (!o) return;
+  selectedAdminOrder = o;
+
+  const item = o.order_items[0] || {};
+  const file = o.order_files[0] || {};
+
+  document.getElementById('adminModalContent').innerHTML = `
+    <p><strong>Reference No:</strong> ${o.reference_no}</p>
+    <p><strong>Customer:</strong> ${o.customer_name} (${o.contact_number} / ${o.email || 'No email'})</p>
+    <p><strong>Service Details:</strong> ${item.color_mode === 'bw' ? 'Black & White' : 'Color'}, Intensity: ${item.color_intensity}, Paper: ${item.paper_size}, Quality: ${item.print_quality}</p>
+    <p><strong>Pages:</strong> ${item.pages} | <strong>Copies:</strong> ${item.copies}</p>
+    <p><strong>Instructions:</strong> ${o.customer_instructions || 'None'}</p>
+    <p><strong>File:</strong> ${file.original_filename || 'No file'} <button onclick="downloadOrderFile('${file.storage_path}')" style="margin-left:0.5rem; font-size:0.75rem;">Download File</button></p>
+    <p><strong>Current Status:</strong> <span class="badge badge-${o.status.replace(/\s+/g, '')}">${o.status}</span></p>
+  `;
+
+  document.getElementById('adminConfirmPrice').value = o.confirmed_price || o.estimated_price;
+
+  const rejGroup = document.getElementById('rejectionReasonGroup');
+  const rejInput = document.getElementById('adminRejectionReason');
+  if (o.status === 'Rejected') {
+    rejGroup.style.display = 'block';
+    rejInput.value = o.rejection_reason || '';
+  } else {
+    rejGroup.style.display = 'none';
+    rejInput.value = '';
+  }
+
+  // Generate action buttons based on status workflow
+  const actionsDiv = document.getElementById('adminActionButtons');
+  let btns = '';
+
+  if (o.status === 'Pending') {
+    btns += `<button class="btn" style="background:var(--success); margin:0;" onclick="updateOrderStatus('Approved')">Accept Order</button>`;
+    btns += `<button class="btn" style="background:var(--color-accent); margin:0;" onclick="promptRejectOrder()">Reject Order</button>`;
+  } else if (o.status === 'Approved') {
+    btns += `<button class="btn" style="background:var(--accent); margin:0;" onclick="updateOrderStatus('Processing')">Start Processing</button>`;
+  } else if (o.status === 'Processing') {
+    btns += `<button class="btn" style="background:var(--success); margin:0;" onclick="updateOrderStatus('Completed')">Mark as Completed</button>`;
+  } else if (o.status === 'Completed') {
+    btns += `<button class="btn" style="background:var(--accent); margin:0;" onclick="updateOrderStatus('Delivered')">Mark as Delivered</button>`;
+    btns += `<button class="btn" style="background:#4b5563; margin:0;" onclick="updateOrderStatus('Picked Up')">Mark as Picked Up</button>`;
+  }
+
+  // Always allow price update
+  btns += `<button class="btn btn-secondary" style="margin:0;" onclick="updateOrderPrice()">Update Price</button>`;
+
+  actionsDiv.innerHTML = btns;
+  document.getElementById('adminOrderModal').classList.add('active');
+}
+
+function closeAdminModal() {
+  document.getElementById('adminOrderModal').classList.remove('active');
+  selectedAdminOrder = null;
+}
+
+function promptRejectOrder() {
+  document.getElementById('rejectionReasonGroup').style.display = 'block';
+  const reason = prompt('Enter rejection reason:');
+  if (reason) {
+    document.getElementById('adminRejectionReason').value = reason;
+    updateOrderStatus('Rejected');
+  }
+}
+
+async function updateOrderStatus(newStatus) {
+  if (!selectedAdminOrder || !supabaseClient) return;
+  const confirmedPrice = parseFloat(document.getElementById('adminConfirmPrice').value) || selectedAdminOrder.estimated_price;
+  const rejectionReason = document.getElementById('adminRejectionReason').value.trim();
+
+  const updatePayload = {
+    status: newStatus,
+    confirmed_price: confirmedPrice,
+    updated_at: new Date().toISOString()
+  };
+
+  if (newStatus === 'Rejected') {
+    updatePayload.rejection_reason = rejectionReason || 'Rejected by administrator';
+  }
+
+  const { error } = await supabaseClient
+    .from('orders')
+    .update(updatePayload)
+    .eq('id', selectedAdminOrder.id);
+
+  if (error) {
+    alert('Error updating order: ' + error.message);
+    return;
+  }
+
+  alert('Order updated to ' + newStatus);
+  closeAdminModal();
+  loadAdminOrders();
+}
+
+async function updateOrderPrice() {
+  if (!selectedAdminOrder || !supabaseClient) return;
+  const confirmedPrice = parseFloat(document.getElementById('adminConfirmPrice').value);
+  if (isNaN(confirmedPrice)) {
+    alert('Please enter a valid price.');
+    return;
+  }
+
+  const { error } = await supabaseClient
+    .from('orders')
+    .update({ confirmed_price: confirmedPrice, updated_at: new Date().toISOString() })
+    .eq('id', selectedAdminOrder.id);
+
+  if (error) {
+    alert('Error updating price: ' + error.message);
+    return;
+  }
+
+  alert('Price updated successfully.');
+  loadAdminOrders();
+}
+
+async function downloadOrderFile(storagePath) {
+  if (!supabaseClient) return;
+  const { data, error } = await supabaseClient.storage
+    .from('order-documents')
+    .createSignedUrl(storagePath, 60); // 60 seconds signed URL
+
+  if (error) {
+    alert('Error getting secure file link: ' + error.message);
+    return;
+  }
+
+  window.open(data.signedUrl, '_blank');
+}
+
+// Event Bindings
+function bind() {
+  els.pages.addEventListener('input', calculate);
+  els.copies.addEventListener('input', calculate);
+  for (const r of els.colorMode) r.addEventListener('change', calculate);
+  els.colorIntensity.addEventListener('input', calculate);
+  els.colorIntensity.addEventListener('change', calculate);
+  els.paperSize.addEventListener('change', calculate);
+  els.printQuality.addEventListener('change', calculate);
+
+  els.fileInput.addEventListener('change', (e) => {
+    handleFile(e.target.files[0]);
+  });
+
+  els.removeFileBtn.addEventListener('click', clearFile);
+
+  els.dropzone.addEventListener('dragover', (e) => { e.preventDefault(); els.dropzone.style.borderColor = 'var(--accent)'; });
+  els.dropzone.addEventListener('dragleave', (e) => { e.preventDefault(); els.dropzone.style.borderColor = 'var(--border)'; });
+  els.dropzone.addEventListener('drop', (e) => {
+    e.preventDefault();
+    els.dropzone.style.borderColor = 'var(--border)';
+    if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+      handleFile(e.dataTransfer.files[0]);
+    }
+  });
+}
+
+bind();
+calculate();
+getSupabaseConfig();
+</script>
+</body>
+</html>
