@@ -242,20 +242,8 @@
     </div>
   </header>
 
-  <!-- SUPABASE CONFIG WARNING / SETUP BANNER -->
-  <div class="card" id="configCard" style="background: #fffbeb; border-color: #fde68a; display: none;">
-    <h3 style="margin-top:0; color:#92400e;">Supabase Setup Required</h3>
-    <p style="font-size:0.875rem; color:#b45309;">Please enter your Supabase Project URL and Anon/Public Key to enable cloud order submission and admin management.</p>
-    <div class="field-group">
-      <label class="field-label">Supabase URL</label>
-      <input type="text" id="supaUrlInput" placeholder="https://xyz.supabase.co">
-    </div>
-    <div class="field-group">
-      <label class="field-label">Supabase Anon Key</label>
-      <input type="text" id="supaKeyInput" placeholder="eyJhbGci...">
-    </div>
-    <button class="btn" onclick="saveSupabaseConfig()">Save &amp; Connect</button>
-  </div>
+  <!-- SUPABASE CREDENTIALS HARDCODED -->
+  <div class="card" id="configCard" style="display: none;"></div>
 
   <!-- VIEW 1: CALCULATOR & ORDER SUBMISSION -->
   <div id="view-calculator" class="view active">
@@ -503,39 +491,28 @@
 </div>
 
 <script>
-// SUPABASE CLIENT INITIALIZATION
+// SUPABASE CLIENT INITIALIZATION & HARDCODED CREDENTIALS
 let supabaseClient = null;
 let currentUploadedFile = null;
 let adminOrdersCache = [];
 let selectedAdminOrder = null;
 
+const SUPABASE_URL = "https://zctxsqqdsyqifaskxpzm.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_Aq3afqWWguf8aYqWASZC-w_H-a5ZZEF";
+
 function getSupabaseConfig() {
-  const url = localStorage.getItem('supa_url');
-  const key = localStorage.getItem('supa_key');
-  if (url && key) {
-    try {
-      supabaseClient = supabase.createClient(url, key);
-      document.getElementById('configCard').style.display = 'none';
-      loadAdminOrdersIfAuthenticated();
-    } catch(e) {
-      console.error(e);
-    }
-  } else {
-    document.getElementById('configCard').style.display = 'block';
+  try {
+    supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    const card = document.getElementById('configCard');
+    if (card) card.style.display = 'none';
+    loadAdminOrdersIfAuthenticated();
+  } catch(e) {
+    console.error('Supabase init error:', e);
   }
 }
 
 function saveSupabaseConfig() {
-  const url = document.getElementById('supaUrlInput').value.trim();
-  const key = document.getElementById('supaKeyInput').value.trim();
-  if (!url || !key) {
-    alert('Please enter both Supabase URL and Anon Key.');
-    return;
-  }
-  localStorage.setItem('supa_url', url);
-  localStorage.setItem('supa_key', key);
-  getSupabaseConfig();
-  alert('Supabase connected successfully!');
+  // Not needed when hardcoded
 }
 
 // ============ PRICING CONFIG ============
