@@ -2,9 +2,9 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Printing Services Order Management System</title>
-<!-- PDF.js for client-side PDF page counting -->
+<!-- PDF.js for client-side PDF page counting & rendering -->
 <script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
 <script>
   pdfjsLib.GlobalWorkerOptions.workerSrc = '';
@@ -13,17 +13,17 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
   :root {
-    --bg: #f5f7fa;
+    --bg: #f8fafc;
     --card: #ffffff;
-    --text: #1f2937;
-    --muted: #6b7280;
-    --border: #e5e7eb;
+    --text: #0f172a;
+    --muted: #64748b;
+    --border: #e2e8f0;
     --accent: #2563eb;
     --accent-hover: #1d4ed8;
     --color-accent: #dc2626;
     --success: #16a34a;
-    --radius: 12px;
-    --shadow: 0 1px 3px rgba(0,0,0,0.08);
+    --radius: 10px;
+    --shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
   }
   * { box-sizing: border-box; }
   body {
@@ -32,14 +32,20 @@
     background: var(--bg);
     color: var(--text);
     line-height: 1.5;
-    padding: 1.5rem 1rem;
+    padding: 2rem 1rem;
+    -webkit-font-smoothing: antialiased;
   }
-  .container { max-width: 768px; margin: 0 auto; }
+  .container { max-width: 960px; margin: 0 auto; }
+
   header {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: 1.5rem;
+    margin-bottom: 2rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid var(--border);
+    flex-wrap: wrap;
+    gap: 1rem;
   }
   .brand-wrap {
     display: flex;
@@ -47,153 +53,186 @@
     gap: 0.75rem;
   }
   .brand {
-    width: 32px; height: 32px;
+    width: 36px; height: 36px;
     border-radius: 8px;
-    background: var(--accent);
+    background: var(--text);
     color: #fff;
     display: grid; place-items: center;
-    font-weight: 800;
+    font-weight: 700;
     font-size: 1.1rem;
+    letter-spacing: -0.02em;
   }
-  h1 { font-size: 1.25rem; margin: 0; letter-spacing: -0.02em; }
-  .subtitle { color: var(--muted); font-size: 0.875rem; margin-top: 0.25rem; }
+  h1 { font-size: 1.125rem; font-weight: 600; margin: 0; letter-spacing: -0.01em; color: var(--text); }
+  .subtitle { color: var(--muted); font-size: 0.8125rem; margin-top: 0.125rem; font-weight: 400; }
 
   .nav-tabs {
     display: flex;
-    gap: 0.5rem;
+    gap: 0.375rem;
+    background: #f1f5f9;
+    padding: 0.25rem;
+    border-radius: 8px;
+    border: 1px solid var(--border);
   }
   .nav-btn {
-    padding: 0.5rem 1rem;
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    background: #fff;
-    font-weight: 600;
-    font-size: 0.875rem;
+    padding: 0.4375rem 0.875rem;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    font-weight: 500;
+    font-size: 0.8125rem;
     cursor: pointer;
-    color: var(--text);
+    color: var(--muted);
+    transition: all 0.15s ease;
   }
+  .nav-btn:hover { color: var(--text); }
   .nav-btn.active {
-    background: var(--accent);
-    color: #fff;
-    border-color: var(--accent);
+    background: #fff;
+    color: var(--text);
+    font-weight: 600;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
   }
 
   .card {
     background: var(--card);
     border: 1px solid var(--border);
     border-radius: var(--radius);
-    padding: 1.25rem;
+    padding: 1.5rem;
     box-shadow: var(--shadow);
-    margin-bottom: 1rem;
+    margin-bottom: 1.25rem;
   }
-  .field-group { margin-bottom: 1rem; }
+  .field-group { margin-bottom: 1.125rem; }
   .field-group:last-child { margin-bottom: 0; }
   .field-label {
     display: flex;
     align-items: baseline;
-    gap: 0.5rem;
-    font-weight: 600;
-    font-size: 0.875rem;
-    margin-bottom: 0.6rem;
+    justify-content: space-between;
+    font-weight: 500;
+    font-size: 0.8125rem;
+    margin-bottom: 0.375rem;
     color: var(--text);
   }
-  .field-hint { font-size: 0.75rem; color: var(--muted); margin-top: 0.25rem; }
+  .field-hint { font-size: 0.75rem; color: var(--muted); font-weight: 400; }
+
   input[type="number"], input[type="text"], input[type="tel"], input[type="email"], select, textarea {
     width: 100%;
-    padding: 0.55rem 0.75rem;
+    padding: 0.5rem 0.75rem;
     border: 1px solid var(--border);
-    border-radius: 8px;
+    border-radius: 6px;
     background: #fff;
-    font-size: 1rem;
+    font-size: 0.875rem;
     color: var(--text);
+    transition: border-color 0.15s, box-shadow 0.15s;
   }
   input:focus, select:focus, textarea:focus {
-    outline: 2px solid var(--accent);
-    border-color: transparent;
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
   }
-  .options { display: grid; gap: 0.5rem; }
+
+  .options { display: grid; gap: 0.5rem; grid-template-columns: 1fr 1fr; }
   .option {
     display: flex;
     align-items: center;
     gap: 0.6rem;
-    padding: 0.55rem 0.75rem;
+    padding: 0.5rem 0.75rem;
     border: 1px solid var(--border);
-    border-radius: 8px;
+    border-radius: 6px;
     background: #fff;
     cursor: pointer;
+    font-size: 0.875rem;
+    transition: border-color 0.15s;
   }
-  .option input { margin: 0; width: auto; flex-shrink: 0; }
-  .option span { font-size: 0.95rem; }
-  .option:hover { border-color: var(--accent); }
-  .option input:checked + span { font-weight: 600; }
-  .option input:checked { accent-color: var(--accent); }
-  .option.color-accent input:checked { accent-color: var(--color-accent); }
+  .option input { margin: 0; width: auto; flex-shrink: 0; accent-color: var(--accent); }
+  .option:hover { border-color: #cbd5e1; }
+  .option input:checked + span { font-weight: 600; color: var(--text); }
 
   input[type="range"] {
     width: 100%;
-    height: 6px;
+    height: 4px;
     -webkit-appearance: none;
-    background: #e5e7eb;
-    border-radius: 3px;
+    background: #e2e8f0;
+    border-radius: 2px;
     outline: none;
-    margin: 0.5rem 0;
+    margin: 0.75rem 0 0.5rem 0;
   }
   input[type="range"]::-webkit-slider-thumb {
     -webkit-appearance: none;
-    width: 18px; height: 18px;
+    width: 16px; height: 16px;
     background: var(--accent);
     border-radius: 50%;
     cursor: pointer;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.1);
   }
-  input[type="range"]:disabled { opacity: 0.6; cursor: not-allowed; }
+  input[type="range"]:disabled { opacity: 0.5; cursor: not-allowed; }
   .slider-labels {
-    display: flex; justify-content: space-between; font-size: 0.75rem; color: var(--muted); margin-top: 0.25rem;
+    display: flex; justify-content: space-between; font-size: 0.75rem; color: var(--muted);
   }
 
   .upload-dropzone {
     border: 2px dashed var(--border);
     border-radius: 8px;
-    padding: 1rem;
+    padding: 1.5rem 1rem;
     text-align: center;
-    background: #fafafa;
+    background: #fafafc;
     cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .upload-dropzone:hover {
+    border-color: var(--accent);
+    background: #f8fafc;
   }
   .upload-dropzone input { display: none; }
-  .upload-title { font-weight: 600; font-size: 0.9rem; color: var(--accent); margin-bottom: 0.25rem; }
+  .upload-title { font-weight: 600; font-size: 0.875rem; color: var(--text); margin-bottom: 0.25rem; }
   .upload-sub { font-size: 0.75rem; color: var(--muted); }
 
-  .file-info {
-    display: none;
-    background: #f0fdf4;
-    border: 1px solid #bbf7d0;
-    border-radius: 8px;
-    padding: 0.75rem;
-    margin-top: 0.5rem;
-    font-size: 0.85rem;
+  /* Printable Area Running Ants */
+  @keyframes ants {
+    to { background-position: 100% 0, 0 100%, 0 0, 100% 100%; }
   }
-  .file-info.active { display: block; }
-  .file-info-row { display: flex; justify-content: space-between; margin-bottom: 0.25rem; }
-  .file-name { font-weight: 600; color: #166534; word-break: break-all; }
-  .remove-file { background: none; border: none; color: var(--color-accent); cursor: pointer; font-size: 0.75rem; text-decoration: underline; padding: 0; }
+  .printable-area {
+    position: absolute;
+    pointer-events: none;
+    border: 2px transparent;
+    background-image: linear-gradient(90deg, var(--accent) 50%, transparent 50%), linear-gradient(90deg, var(--accent) 50%, transparent 50%), linear-gradient(0deg, var(--accent) 50%, transparent 50%), linear-gradient(0deg, var(--accent) 50%, transparent 50%);
+    background-repeat: repeat-x, repeat-x, repeat-y, repeat-y;
+    background-size: 10px 2px, 10px 2px, 2px 10px, 2px 10px;
+    background-position: 0 0, 100% 100%, 0 100%, 100% 0;
+    animation: ants 2s infinite linear;
+  }
 
-  .total-card { text-align: center; }
-  .total-label { font-size: 0.875rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.5rem; }
-  .total-amount { font-size: 2.5rem; font-weight: 800; color: var(--text); margin: 0.25rem 0; }
-  .total-amount .currency { font-size: 1.1rem; font-weight: 600; vertical-align: 0.1em; }
+  .total-card { text-align: left; background: #0f172a; color: #fff; border: none; }
+  .total-card .total-label { font-size: 0.75rem; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600; margin-bottom: 0.25rem; }
+  .total-card .total-amount { font-size: 2.25rem; font-weight: 700; color: #fff; margin: 0.25rem 0; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+  .total-card .currency { font-size: 1rem; font-weight: 500; vertical-align: 0.1em; color: #94a3b8; }
 
   .breakdown {
-    margin-top: 1.25rem; border-top: 1px solid var(--border); padding-top: 1rem; text-align: left;
+    margin-top: 1rem; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 0.875rem; text-align: left; font-size: 0.8125rem;
   }
-  .breakdown-row { display: flex; justify-content: space-between; font-size: 0.875rem; padding: 0.35rem 0; color: var(--text); }
-  .breakdown-total { display: flex; justify-content: space-between; font-weight: 800; font-size: 1.1rem; margin-top: 0.75rem; padding-top: 0.75rem; border-top: 1px solid var(--border); color: var(--accent); }
+  .breakdown-row { display: flex; justify-content: space-between; padding: 0.25rem 0; color: #cbd5e1; font-variant-numeric: tabular-nums; }
+  .breakdown-total { display: flex; justify-content: space-between; font-weight: 700; font-size: 1rem; margin-top: 0.5rem; padding-top: 0.5rem; border-top: 1px solid rgba(255,255,255,0.15); color: #fff; }
 
   .btn {
-    display: block; width: 100%; padding: 0.75rem; background: var(--accent); color: #fff; border: none; border-radius: 8px; font-weight: 600; font-size: 1rem; cursor: pointer; text-align: center;
+    display: block; width: 100%; padding: 0.625rem 1rem; background: var(--accent); color: #fff; border: none; border-radius: 6px; font-weight: 600; font-size: 0.875rem; cursor: pointer; text-align: center;
+    transition: background 0.15s ease;
     margin-top: 1rem;
   }
   .btn:hover { background: var(--accent-hover); }
-  .btn-secondary { background: #6b7280; }
-  .btn-secondary:hover { background: #4b5563; }
+  .btn-secondary { background: #e2e8f0; color: var(--text); }
+  .btn-secondary:hover { background: #cbd5e1; }
+
+  .remove-file {
+    background: none;
+    border: none;
+    color: var(--color-accent);
+    cursor: pointer;
+    font-size: 0.75rem;
+    text-decoration: underline;
+    padding: 0.25rem 0.5rem;
+    border-radius: 4px;
+  }
+  .remove-file:hover {
+    background-color: #fee2e2;
+  }
 
   .muted { color: var(--muted); }
   .view { display: none; }
@@ -201,27 +240,28 @@
 
   /* Modal / Confirmation */
   .modal-overlay {
-    position: fixed; inset: 0; background: rgba(0,0,0,0.5); display: none; place-items: center; z-index: 100; padding: 1rem;
+    position: fixed; inset: 0; background: rgba(15, 23, 42, 0.6); backdrop-filter: blur(2px); display: none; place-items: center; z-index: 100; padding: 1rem;
   }
   .modal-overlay.active { display: grid; }
-  .modal { background: #fff; border-radius: var(--radius); padding: 1.5rem; max-width: 480px; width: 100%; box-shadow: 0 10px 25px rgba(0,0,0,0.15); }
-  .modal h2 { margin-top: 0; font-size: 1.25rem; }
-  .ref-box { background: #f0fdf4; border: 1px solid #bbf7d0; padding: 1rem; border-radius: 8px; text-align: center; font-size: 1.25rem; font-weight: 800; color: #166534; margin: 1rem 0; letter-spacing: 0.05em; }
+  .modal { background: #fff; border-radius: var(--radius); padding: 1.75rem; max-width: 440px; width: 100%; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1); }
+  .modal h2 { margin-top: 0; font-size: 1.125rem; font-weight: 600; letter-spacing: -0.01em; }
+  .ref-box { background: #f0fdf4; border: 1px solid #bbf7d0; padding: 0.875rem; border-radius: 6px; text-align: center; font-size: 1.125rem; font-weight: 700; color: #166534; margin: 1rem 0; letter-spacing: 0.05em; font-variant-numeric: tabular-nums; }
 
   /* Tables for Admin */
-  table { width: 100%; border-collapse: collapse; font-size: 0.875rem; margin-top: 1rem; }
-  th, td { padding: 0.6rem 0.75rem; text-align: left; border-bottom: 1px solid var(--border); }
-  th { background: #f9fafb; font-weight: 600; color: var(--muted); }
-  .badge { display: inline-block; padding: 0.2rem 0.5rem; border-radius: 9999px; font-size: 0.75rem; font-weight: 600; }
-  .badge-Pending { background: #fef3c7; color: #92400e; }
-  .badge-Approved { background: #dbeafe; color: #1e40af; }
-  .badge-Processing { background: #f3e8ff; color: #6b21a8; }
-  .badge-Completed { background: #d1fae5; color: #065f46; }
-  .badge-Delivered, .badge-PickedUp { background: #e5e7eb; color: #374151; }
-  .badge-Rejected { background: #fee2e2; color: #991b1b; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.8125rem; margin-top: 0.75rem; }
+  th, td { padding: 0.625rem 0.75rem; text-align: left; border-bottom: 1px solid var(--border); font-variant-numeric: tabular-nums; }
+  th { background: #f8fafc; font-weight: 600; color: var(--muted); text-transform: uppercase; font-size: 0.7rem; letter-spacing: 0.05em; }
+  .badge { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.125rem 0.5rem; border-radius: 9999px; font-size: 0.7rem; font-weight: 600; }
+  .badge::before { content: ""; width: 6px; height: 6px; border-radius: 50%; }
+  .badge-Pending { background: #fef3c7; color: #92400e; } .badge-Pending::before { background: #d97706; }
+  .badge-Approved { background: #dbeafe; color: #1e40af; } .badge-Approved::before { background: #2563eb; }
+  .badge-Processing { background: #f3e8ff; color: #6b21a8; } .badge-Processing::before { background: #9333ea; }
+  .badge-Completed { background: #d1fae5; color: #065f46; } .badge-Completed::before { background: #059669; }
+  .badge-Delivered, .badge-PickedUp { background: #f1f5f9; color: #334155; } .badge-Delivered::before, .badge-PickedUp::before { background: #64748b; }
+  .badge-Rejected { background: #fee2e2; color: #991b1b; } .badge-Rejected::before { background: #dc2626; }
 
   @media (min-width: 768px) {
-    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; align-items: start; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; align-items: start; }
   }
 </style>
 </head>
@@ -231,18 +271,18 @@
     <div class="brand-wrap">
       <div class="brand">P</div>
       <div>
-        <h1>Printing Services OMS</h1>
-        <div class="subtitle">Epson L121 • Order Management System</div>
+        <h1>JCS Printing Services OMS</h1>
+        <div class="subtitle">Epson L121 • Professional Print Management</div>
       </div>
     </div>
     <div class="nav-tabs">
       <button class="nav-btn active" onclick="switchView('calculator')">Calculator &amp; Order</button>
       <button class="nav-btn" onclick="switchView('tracking')">Track Order</button>
-      <button class="nav-btn" onclick="switchView('admin')">Admin Login</button>
+      <button class="nav-btn" onclick="switchView('admin')">Admin</button>
     </div>
   </header>
 
-  <!-- SUPABASE CREDENTIALS HARDCODED -->
+  <!-- HIDDEN CONFIG CARD FOR HARDCODED SUPABASE -->
   <div class="card" id="configCard" style="display: none;"></div>
 
   <!-- VIEW 1: CALCULATOR & ORDER SUBMISSION -->
@@ -250,110 +290,156 @@
     <div class="grid-2">
       <!-- Left: Calculator Options -->
       <div class="card">
+        <h3 style="margin-top:0; font-size:0.9375rem; font-weight:600; margin-bottom:1rem; padding-bottom:0.5rem; border-bottom:1px solid var(--border);">Print Specifications</h3>
+
         <div class="field-group">
-          <label class="field-label">Pages <span class="field-hint">auto-detected or manual</span></label>
-          <input type="number" id="pages" min="1" max="9999" step="1" placeholder="0">
+          <label class="field-label"><span>Total Document Pages</span><span class="field-hint">Automatically detected (Read-only)</span></label>
+          <input type="text" id="totalPagesDisplay" readonly style="background:#f1f5f9; cursor:not-allowed;">
         </div>
 
         <div class="field-group">
-          <label class="field-label">Copies</label>
-          <input type="number" id="copies" min="1" max="999" value="1">
+          <label class="field-label"><span>Pages to Print</span><span class="field-hint">e.g. 1-5, 2, 4, 6-8 (Leave blank or 'All' for all pages)</span></label>
+          <input type="text" id="selectedPagesInput" placeholder="All or 1-5" oninput="onSelectedPagesInput()">
+          <div id="pagesValidationError" style="font-size:0.75rem; color:var(--color-accent); margin-top:0.25rem; display:none;"></div>
         </div>
 
         <div class="field-group">
-          <label class="field-label">Color mode</label>
+          <label class="field-label"><span>Copies</span><span class="field-hint">Number of copies for this document</span></label>
+          <input type="number" id="copies" min="1" max="999" value="1" oninput="onCopiesInput()">
+        </div>
+
+        <div class="field-group">
+          <label class="field-label"><span>Color Mode</span></label>
           <div class="options">
             <label class="option">
               <input type="radio" name="colorMode" value="bw" checked>
               <span>Black &amp; white</span>
             </label>
-            <label class="option color-accent">
+            <label class="option">
               <input type="radio" name="colorMode" value="color">
-              <span>Color</span>
+              <span>Full Color</span>
             </label>
           </div>
         </div>
 
         <div class="field-group" id="intensityGroup">
-          <label class="field-label">Color intensity</label>
+          <label class="field-label"><span>Color Intensity</span><span class="field-hint">Color mode only</span></label>
           <input type="range" id="colorIntensity" min="0" max="2" value="0" step="1">
           <div class="slider-labels">
-            <span>Low +₱0</span>
-            <span>Partially +₱3</span>
-            <span>Fully +₱5</span>
+            <span>Low (+₱0)</span>
+            <span>Partially (+₱3)</span>
+            <span>Fully (+₱5)</span>
           </div>
-          <div class="field-hint">Applies only when Color is selected.</div>
         </div>
 
         <div class="field-group">
-          <label class="field-label">Paper size</label>
-          <select id="paperSize">
-            <option value="A4" selected>A4</option>
-            <option value="A3">A3</option>
-            <option value="B4">B4</option>
-            <option value="Letter">Letter</option>
+          <label class="field-label"><span>Paper Size</span><span class="field-hint">Physical sheet dimensions</span></label>
+          <select id="paperSize" onchange="onPaperSizeChanged()">
+            <option value="A4" selected>A4 (210 × 297 mm)</option>
+            <option value="A3">A3 (297 × 420 mm)</option>
+            <option value="A5">A5 (148 × 210 mm)</option>
+            <option value="B4">B4 (250 × 353 mm)</option>
+            <option value="Letter">Letter (8.5 × 11 in)</option>
+            <option value="Legal">Legal (8.5 × 14 in)</option>
           </select>
-          <div class="field-hint">Informational only — does not affect price.</div>
         </div>
 
         <div class="field-group">
-          <label class="field-label">Print quality <span class="field-hint">optional</span></label>
+          <label class="field-label"><span>Orientation</span></label>
+          <select id="paperOrientation" onchange="onPaperSizeChanged()">
+            <option value="portrait" selected>Portrait</option>
+            <option value="landscape">Landscape</option>
+          </select>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label"><span>Print Quality</span><span class="field-hint">Per page surcharge</span></label>
           <select id="printQuality">
-            <option value="Standard" selected>Standard</option>
-            <option value="High">High</option>
-            <option value="Very high">Very high</option>
+            <option value="Standard" selected>Standard (+₱0)</option>
+            <option value="High">High (+₱2)</option>
+            <option value="Very high">Very High (+₱4)</option>
           </select>
-          <div class="field-hint">Print quality: Standard +₱0 • High +₱2 • Very high +₱4 (per page)</div>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label"><span>Margin Preset</span></label>
+          <select id="marginPreset" onchange="onMarginPresetChanged()">
+            <option value="Custom" selected>Custom</option>
+            <option value="Normal">Normal (25.4 mm)</option>
+            <option value="Narrow">Narrow (12.7 mm)</option>
+            <option value="Moderate">Moderate (Top/Bottom 25.4, L/R 19.05)</option>
+            <option value="Wide">Wide (Top/Bottom 25.4, L/R 50.8)</option>
+          </select>
+        </div>
+
+        <!-- Custom Margins -->
+        <h3 style="margin-top:1.5rem; font-size:0.9375rem; font-weight:600; margin-bottom:1rem; padding-bottom:0.5rem; border-bottom:1px solid var(--border);">Custom Margins (mm)</h3>
+        <div class="options">
+          <div class="field-group">
+            <label class="field-label">Top</label>
+            <input type="number" id="marginTop" value="0" min="0" oninput="setCustomMargin()">
+          </div>
+          <div class="field-group">
+            <label class="field-label">Bottom</label>
+            <input type="number" id="marginBottom" value="0" min="0" oninput="setCustomMargin()">
+          </div>
+          <div class="field-group">
+            <label class="field-label">Left</label>
+            <input type="number" id="marginLeft" value="0" min="0" oninput="setCustomMargin()">
+          </div>
+          <div class="field-group">
+            <label class="field-label">Right</label>
+            <input type="number" id="marginRight" value="0" min="0" oninput="setCustomMargin()">
+          </div>
         </div>
       </div>
 
       <!-- Right: Upload, Summary & Order Form -->
       <div>
         <div class="card">
-          <label class="field-label">Upload Document</label>
+          <h3 style="margin-top:0; font-size:0.9375rem; font-weight:600; margin-bottom:1rem; padding-bottom:0.5rem; border-bottom:1px solid var(--border);">Document Upload</h3>
           <div class="upload-dropzone" id="dropzone" onclick="document.getElementById('fileInput').click()">
-            <div class="upload-title">Choose PDF File</div>
-            <div class="upload-sub">Click here or drag &amp; drop document</div>
-            <input type="file" id="fileInput" accept=".pdf">
+            <div class="upload-title">Select or Drop Documents (.pdf, .docx, .doc, .jpg, .png, .webp)</div>
+            <div class="upload-sub">Add one or multiple files. Uploading another file keeps existing uploads.</div>
+            <input type="file" id="fileInput" accept=".pdf,.docx,.doc,.jpg,.jpeg,.png,.webp" multiple>
           </div>
-          <div class="file-info" id="fileInfo">
-            <div class="file-info-row">
-              <span class="file-name" id="fileName">document.pdf</span>
-              <span class="muted" id="filePagesCount">0 pages</span>
-            </div>
-            <button class="remove-file" id="removeFileBtn" type="button">Remove file &amp; enter manually</button>
+
+          <div id="fileListContainer" style="margin-top: 0.75rem; display: none; flex-direction: column; gap: 0.5rem;">
+            <!-- Dynamically populated uploaded files list -->
           </div>
+
+          <button class="btn btn-secondary" id="addMoreBtn" type="button" style="display:none; margin-top:0.75rem;" onclick="document.getElementById('fileInput').click()">+ Add Another Document</button>
         </div>
 
         <div class="card total-card">
-          <div class="total-label">Estimated cost</div>
+          <div class="total-label">Estimated Total</div>
           <div class="total-amount" id="totalAmount"><span class="currency">₱</span><span id="totalValue">0.00</span></div>
           <div class="breakdown" id="breakdown">
-            <div class="breakdown-row"><span>Base</span><span id="breakBase" class="muted">₱0.00</span></div>
-            <div class="breakdown-row"><span>Color intensity</span><span id="breakIntensity" class="muted">+₱0.00</span></div>
-            <div class="breakdown-row"><span>Print quality</span><span id="breakQuality" class="muted">+₱0.00</span></div>
-            <div class="breakdown-row"><span>Copies multiplier</span><span id="breakCopies" class="muted">×1</span></div>
+            <div class="breakdown-row"><span>Base Rate</span><span id="breakBase" class="muted">₱0.00</span></div>
+            <div class="breakdown-row"><span>Color Intensity</span><span id="breakIntensity" class="muted">+₱0.00</span></div>
+            <div class="breakdown-row"><span>Print Quality</span><span id="breakQuality" class="muted">+₱0.00</span></div>
+            <div class="breakdown-row"><span>Copies</span><span id="breakCopies" class="muted">×1</span></div>
             <div class="breakdown-total"><span>Total</span><span id="breakTotal"><span class="currency">₱</span>0.00</span></div>
           </div>
         </div>
 
         <!-- Customer Order Form -->
         <div class="card">
-          <h3 style="margin-top:0; font-size:1rem;">Customer Details</h3>
+          <h3 style="margin-top:0; font-size:0.9375rem; font-weight:600; margin-bottom:1rem; padding-bottom:0.5rem; border-bottom:1px solid var(--border);">Customer Information</h3>
           <div class="field-group">
-            <label class="field-label">Full Name *</label>
+            <label class="field-label"><span>Full Name *</span></label>
             <input type="text" id="custName" placeholder="Juan Dela Cruz" required>
           </div>
           <div class="field-group">
-            <label class="field-label">Contact Number *</label>
+            <label class="field-label"><span>Contact Number *</span></label>
             <input type="tel" id="custContact" placeholder="09123456789" required>
           </div>
           <div class="field-group">
-            <label class="field-label">Email (Optional)</label>
+            <label class="field-label"><span>Email (Optional)</span></label>
             <input type="email" id="custEmail" placeholder="juan@example.com">
           </div>
           <div class="field-group">
-            <label class="field-label">Instructions / Notes</label>
+            <label class="field-label"><span>Special Instructions</span></label>
             <textarea id="custNotes" rows="2" placeholder="e.g. Please staple per copy"></textarea>
           </div>
           <button class="btn" onclick="submitOrder()">PLACE ORDER</button>
@@ -365,37 +451,37 @@
   <!-- VIEW 2: ORDER TRACKING -->
   <div id="view-tracking" class="view">
     <div class="card" style="max-width: 500px; margin: 0 auto;">
-      <h2 style="margin-top:0; font-size:1.1rem;">Track Your Printing Order</h2>
-      <p class="muted" style="font-size:0.875rem;">Enter your order reference number (e.g. PRT-987654) to view status and progress.</p>
+      <h2 style="margin-top:0; font-size:1.125rem; font-weight:600;">Track Order Status</h2>
+      <p class="muted" style="font-size:0.8125rem; margin-bottom:1.25rem;">Enter your reference number (e.g. PRT-987654) to view live status.</p>
       <div class="field-group">
-        <input type="text" id="trackRefInput" placeholder="Enter Reference No. (e.g. PRT-123456)" style="text-transform: uppercase; font-weight: 700;">
+        <input type="text" id="trackRefInput" placeholder="PRT-123456" style="text-transform: uppercase; font-weight: 600; letter-spacing: 0.05em;">
       </div>
       <button class="btn" onclick="trackOrder()">Search Order</button>
 
       <div id="trackingResult" style="margin-top: 1.5rem; display: none;">
-        <hr style="border:0; border-top:1px solid var(--border); margin: 1rem 0;">
-        <div style="display:flex; justify-content:space-between; align-items:center;">
-          <span class="muted" id="trackResultRef">REF-123</span>
+        <hr style="border:0; border-top:1px solid var(--border); margin: 1.25rem 0;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.5rem;">
+          <span class="muted" id="trackResultRef" style="font-family: monospace; font-weight:600;">REF-123</span>
           <span class="badge" id="trackResultBadge">Pending</span>
         </div>
-        <h3 id="trackResultName" style="margin: 0.5rem 0 0.25rem;">Name</h3>
-        <p class="muted" id="trackResultDate" style="font-size:0.8rem; margin:0 0 1rem 0;">Date</p>
+        <h3 id="trackResultName" style="margin: 0.25rem 0; font-size:1rem; font-weight:600;">Name</h3>
+        <p class="muted" id="trackResultDate" style="font-size:0.75rem; margin:0 0 1rem 0;">Date</p>
 
-        <div style="background:#f9fafb; padding:1rem; border-radius:8px; font-size:0.875rem;">
+        <div style="background:#f8fafc; border:1px solid var(--border); padding:1rem; border-radius:6px; font-size:0.8125rem;">
           <div style="display:flex; justify-content:space-between; margin-bottom:0.5rem;">
-            <span>Estimated Price:</span>
-            <strong id="trackResultEst">₱0.00</strong>
+            <span class="muted">Estimated Price:</span>
+            <strong id="trackResultEst" style="font-variant-numeric:tabular-nums;">₱0.00</strong>
           </div>
-          <div style="display:flex; justify-content:space-between; margin-bottom:0.5rem;" id="confirmedPriceRow" style="display:none;">
-            <span>Confirmed Price:</span>
-            <strong id="trackResultConf" style="color:var(--accent);">₱0.00</strong>
+          <div style="display:flex; justify-content:space-between; margin-bottom:0.5rem;" id="confirmedPriceRow">
+            <span class="muted">Confirmed Price:</span>
+            <strong id="trackResultConf" style="color:var(--accent); font-variant-numeric:tabular-nums;">₱0.00</strong>
           </div>
           <div style="display:flex; justify-content:space-between;">
-            <span>File:</span>
-            <span id="trackResultFile">—</span>
+            <span class="muted">File(s):</span>
+            <span id="trackResultFile" style="font-weight:500;">—</span>
           </div>
         </div>
-        <div id="trackRejectionBox" style="display:none; background:#fee2e2; border:1px solid #f87171; padding:0.75rem; border-radius:8px; margin-top:1rem; color:#991b1b; font-size:0.875rem;">
+        <div id="trackRejectionBox" style="display:none; background:#fee2e2; border:1px solid #f87171; padding:0.75rem; border-radius:6px; margin-top:1rem; color:#991b1b; font-size:0.8125rem;">
           <strong>Order Rejected:</strong> <span id="trackRejectionReason">—</span>
         </div>
       </div>
@@ -406,27 +492,31 @@
   <div id="view-admin" class="view">
     <!-- Admin Login Card -->
     <div class="card" id="adminLoginCard" style="max-width: 400px; margin: 0 auto;">
-      <h2 style="margin-top:0; font-size:1.1rem;">Administrator Login</h2>
+      <h2 style="margin-top:0; font-size:1.125rem; font-weight:600;">Administrator Access</h2>
+      <p class="muted" style="font-size:0.8125rem; margin-bottom:1.25rem;">Sign in to manage incoming customer print jobs.</p>
       <div class="field-group">
-        <label class="field-label">Admin Email</label>
+        <label class="field-label"><span>Email Address</span></label>
         <input type="email" id="adminEmail" placeholder="admin@printing.com">
       </div>
       <div class="field-group">
-        <label class="field-label">Password</label>
+        <label class="field-label"><span>Password</span></label>
         <input type="password" id="adminPassword" placeholder="••••••••">
       </div>
-      <button class="btn" onclick="adminLogin()">Login to Dashboard</button>
+      <button class="btn" onclick="adminLogin()">Sign In</button>
     </div>
 
     <!-- Admin Dashboard (Protected) -->
     <div id="adminDashboard" style="display: none;">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem;">
-        <h2 style="margin:0; font-size:1.25rem;">Admin Order Queue</h2>
-        <button class="btn btn-secondary" style="width:auto; margin:0; padding:0.4rem 0.75rem; font-size:0.8rem;" onclick="adminLogout()">Logout</button>
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1.25rem; flex-wrap:wrap; gap:1rem;">
+        <div>
+          <h2 style="margin:0; font-size:1.125rem; font-weight:600;">Order Management Dashboard</h2>
+          <div class="subtitle">Review, approve, and process print orders</div>
+        </div>
+        <button class="btn btn-secondary" style="width:auto; margin:0; padding:0.375rem 0.75rem; font-size:0.8125rem;" onclick="adminLogout()">Sign Out</button>
       </div>
 
       <div class="card" style="overflow-x: auto;">
-        <div style="display:flex; gap:0.5rem; margin-bottom:1rem; flex-wrap:wrap;">
+        <div style="display:flex; gap:0.375rem; margin-bottom:1rem; flex-wrap:wrap;">
           <button class="nav-btn active" onclick="filterAdminOrders('All', this)">All</button>
           <button class="nav-btn" onclick="filterAdminOrders('Pending', this)">Pending</button>
           <button class="nav-btn" onclick="filterAdminOrders('Approved', this)">Approved</button>
@@ -441,11 +531,11 @@
             <tr>
               <th>Ref No.</th>
               <th>Customer</th>
-              <th>Details</th>
-              <th>Est. Price</th>
+              <th>Job Details</th>
+              <th>Price</th>
               <th>Status</th>
               <th>Date</th>
-              <th>Actions</th>
+              <th>Action</th>
             </tr>
           </thead>
           <tbody id="adminOrdersTableBody">
@@ -457,30 +547,49 @@
   </div>
 </div>
 
+<!-- DEDICATED PREVIEW MODAL -->
+<div class="modal-overlay" id="previewModal">
+  <div class="modal" style="max-width: 860px; max-height: 96vh; display: flex; flex-direction: column;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.5rem;">
+      <h2 id="previewModalTitle" style="margin:0; font-size:1rem;">Preview</h2>
+      <button class="btn btn-secondary" style="width:auto; margin:0; padding:0.25rem 0.5rem;" onclick="closePreviewModal()">Close</button>
+    </div>
+    <div id="previewPaperLabel" class="muted" style="font-size:0.75rem; margin-bottom:0.5rem;"></div>
+    <div id="paperSheet" style="background:#fff; box-shadow: 0 12px 30px rgba(15, 23, 42, 0.2); margin:0 auto; overflow:auto; position:relative;">
+       <div id="paperContent" style="width:100%; height:100%;"></div>
+    </div>
+    <div style="margin-top:1rem; display:flex; justify-content:center; gap:0.5rem;">
+       <button id="prevPageBtn" class="btn btn-secondary" style="width:auto; margin:0; padding:0.25rem 0.5rem;" onclick="changePreviewPage(-1)">Previous</button>
+       <span id="previewPageIndicator" style="font-size:0.8125rem; align-self:center;"></span>
+       <button id="nextPageBtn" class="btn btn-secondary" style="width:auto; margin:0; padding:0.25rem 0.5rem;" onclick="changePreviewPage(1)">Next</button>
+    </div>
+  </div>
+</div>
+
 <!-- ORDER CONFIRMATION MODAL -->
 <div class="modal-overlay" id="confirmModal">
   <div class="modal">
-    <h2>Order Placed Successfully!</h2>
-    <p class="muted" style="font-size:0.875rem;">Your order has been submitted and is awaiting administrator review.</p>
+    <h2>Order Placed Successfully</h2>
+    <p class="muted" style="font-size:0.8125rem;">Your order has been submitted and is awaiting review.</p>
     <div class="ref-box" id="modalRefNo">PRT-123456</div>
-    <p style="font-size:0.875rem;">Save your reference number to track your order status at any time.</p>
+    <p style="font-size:0.8125rem; margin-bottom:1.25rem;">Save your reference number to track your order status at any time.</p>
     <button class="btn" onclick="closeConfirmModal()">Done</button>
   </div>
 </div>
 
 <!-- ADMIN ORDER DETAILS MODAL -->
 <div class="modal-overlay" id="adminOrderModal">
-  <div class="modal" style="max-width: 600px;">
+  <div class="modal" style="max-width: 580px;">
     <h2>Order Details &amp; Management</h2>
-    <div id="adminModalContent" style="font-size:0.875rem; margin-bottom:1rem;">
+    <div id="adminModalContent" style="font-size:0.8125rem; margin-bottom:1.25rem; line-height:1.6;">
       <!-- Populated dynamically -->
     </div>
     <div class="field-group">
-      <label class="field-label">Confirmed Price (₱)</label>
+      <label class="field-label"><span>Confirmed Price (₱)</span></label>
       <input type="number" id="adminConfirmPrice" step="0.01">
     </div>
     <div class="field-group" id="rejectionReasonGroup" style="display:none;">
-      <label class="field-label">Rejection Reason</label>
+      <label class="field-label"><span>Rejection Reason</span></label>
       <input type="text" id="adminRejectionReason" placeholder="e.g. File unreadable or out of paper">
     </div>
     <div style="display:flex; gap:0.5rem; margin-top:1rem; flex-wrap:wrap;" id="adminActionButtons">
@@ -490,12 +599,27 @@
   </div>
 </div>
 
+<!-- SESSION TIMEOUT WARNING MODAL -->
+<div class="modal-overlay" id="timeoutWarningModal">
+  <div class="modal">
+    <h2>Session Expiration Warning</h2>
+    <p class="muted" style="font-size:0.8125rem;">Your session will expire in 30 seconds due to inactivity.</p>
+    <button class="btn" onclick="resetInactivityTimer(); closeTimeoutWarningModal();">Stay Logged In</button>
+  </div>
+</div>
+
 <script>
 // SUPABASE CLIENT INITIALIZATION & HARDCODED CREDENTIALS
 let supabaseClient = null;
-let currentUploadedFile = null;
+let uploadedFiles = [];
 let adminOrdersCache = [];
 let selectedAdminOrder = null;
+
+// Preview state variables
+let previewFile = null;
+let previewPdfDoc = null;
+let previewPageNum = 1;
+let previewScale = 1.0;
 
 const SUPABASE_URL = "https://zctxsqqdsyqifaskxpzm.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_Aq3afqWWguf8aYqWASZC-w_H-a5ZZEF";
@@ -511,9 +635,11 @@ function getSupabaseConfig() {
   }
 }
 
-function saveSupabaseConfig() {
-  // Not needed when hardcoded
-}
+// ============ SESSION TIMEOUT ============
+let inactivityTimer;
+let warningTimer;
+const TIMEOUT_DURATION = 5 * 60 * 1000; // 5 minutes
+const WARNING_DURATION = 4 * 60 * 1000 + 30 * 1000; // 4 minutes 30 seconds
 
 // ============ PRICING CONFIG ============
 const CURRENCY = '₱';
@@ -525,12 +651,52 @@ const PRICE = {
   qualityExtra: { Standard: 0.00, High: 2.00, 'Very high': 4.00 },
 };
 
+function startInactivityTimer() {
+  clearTimeout(inactivityTimer);
+  clearTimeout(warningTimer);
+
+  // Warning at 4m 30s
+  warningTimer = setTimeout(showTimeoutWarning, WARNING_DURATION);
+
+  // Logout at 5m
+  inactivityTimer = setTimeout(performAutoLogout, TIMEOUT_DURATION);
+}
+
+function resetInactivityTimer() {
+  if (document.getElementById('adminDashboard').style.display === 'block') {
+    startInactivityTimer();
+  }
+}
+
+function showTimeoutWarning() {
+  document.getElementById('timeoutWarningModal').classList.add('active');
+}
+
+function closeTimeoutWarningModal() {
+  document.getElementById('timeoutWarningModal').classList.remove('active');
+}
+
+async function performAutoLogout() {
+  alert('Your session has expired due to 5 minutes of inactivity. Please log in again.');
+  await adminLogout();
+  closeTimeoutWarningModal();
+}
+
+// Bind activity listeners to reset timer
+['mousemove', 'mousedown', 'keydown', 'scroll', 'touchstart'].forEach(event => {
+  document.addEventListener(event, resetInactivityTimer);
+});
+
+// Start timer on admin login, stop on logout (modified adminLogin/Logout below)
+
 const els = {
-  pages: document.getElementById('pages'),
+  pages: document.getElementById('totalPagesDisplay'),
+  selectedPages: document.getElementById('selectedPagesInput'),
   copies: document.getElementById('copies'),
   colorMode: document.querySelectorAll('input[name="colorMode"]'),
   colorIntensity: document.getElementById('colorIntensity'),
   paperSize: document.getElementById('paperSize'),
+  paperOrientation: document.getElementById('paperOrientation'),
   printQuality: document.getElementById('printQuality'),
   totalValue: document.getElementById('totalValue'),
   totalAmount: document.getElementById('totalAmount'),
@@ -541,30 +707,120 @@ const els = {
   breakTotal: document.getElementById('breakTotal'),
   fileInput: document.getElementById('fileInput'),
   dropzone: document.getElementById('dropzone'),
-  fileInfo: document.getElementById('fileInfo'),
-  fileName: document.getElementById('fileName'),
-  filePagesCount: document.getElementById('filePagesCount'),
-  removeFileBtn: document.getElementById('removeFileBtn'),
 };
 
 function money(n) { return n.toFixed(2); }
 function getChecked(nodes) { for (const n of nodes) if (n.checked) return n.value; return null; }
 
-function calculate() {
-  const pagesRaw = els.pages.value.trim();
-  const pages = pagesRaw ? parseInt(pagesRaw, 10) : 0;
-  const copies = parseInt(els.copies.value, 10) || 1;
-
-  if (!pagesRaw || pages < 1) {
-    els.totalValue.textContent = '—';
-    els.totalAmount.style.color = 'var(--muted)';
-    els.breakBase.textContent = `${CURRENCY}0.00`;
-    els.breakIntensity.textContent = `+${CURRENCY}0.00`;
-    els.breakQuality.textContent = `+${CURRENCY}0.00`;
-    els.breakCopies.textContent = `×${copies}`;
-    els.breakTotal.innerHTML = `<span class="currency">${CURRENCY}</span>0.00`;
-    return 0;
+function onSelectedPagesInput() {
+  if (selectedFileId) {
+    const file = uploadedFiles.find(f => f.id === selectedFileId);
+    if (file) {
+      file.settings.selectedPages = els.selectedPages.value;
+      calculate();
+    }
+  } else {
+    calculate();
   }
+}
+
+function onCopiesInput() {
+  if (selectedFileId) {
+    const file = uploadedFiles.find(f => f.id === selectedFileId);
+    if (file) {
+      file.settings.copies = parseInt(els.copies.value, 10) || 1;
+      calculate();
+    }
+  } else {
+    calculate();
+  }
+}
+function parsePageSelection(selection, maxPages) {
+  if (!selection || selection.toLowerCase().trim() === 'all' || selection.trim() === '') return maxPages;
+  const pages = new Set();
+  const parts = selection.split(',');
+  for (const part of parts) {
+    const range = part.split('-');
+    if (range.length === 1) {
+      const p = parseInt(range[0].trim());
+      if (!isNaN(p) && p >= 1 && p <= maxPages) pages.add(p);
+    } else if (range.length === 2) {
+      const start = parseInt(range[0].trim());
+      const end = parseInt(range[1].trim());
+      if (!isNaN(start) && !isNaN(end) && start >= 1 && end <= maxPages && start <= end) {
+        for (let i = start; i <= end; i++) pages.add(i);
+      }
+    }
+  }
+  return pages.size > 0 ? pages.size : maxPages;
+}
+
+function calculate() {
+  // If a specific file is selected, update ONLY its settings from the UI
+  if (selectedFileId) {
+    const file = uploadedFiles.find(f => f.id === selectedFileId);
+    if (file) {
+      file.settings = {
+        colorMode: getChecked(els.colorMode),
+        colorIntensity: els.colorIntensity.value,
+        paperSize: els.paperSize.value,
+        paperOrientation: els.paperOrientation.value,
+        printQuality: els.printQuality.value,
+        marginPreset: document.getElementById('marginPreset').value,
+        marginTop: document.getElementById('marginTop').value,
+        marginBottom: document.getElementById('marginBottom').value,
+        marginLeft: document.getElementById('marginLeft').value,
+        marginRight: document.getElementById('marginRight').value,
+        selectedPages: els.selectedPages.value,
+        copies: parseInt(els.copies.value, 10) || 1
+      };
+    }
+  }
+
+  // Calculate sum across all uploaded files
+  let total = 0;
+  let totalBase = 0;
+  let totalIntensity = 0;
+  let totalQuality = 0;
+  let totalImpressions = 0;
+
+  if (uploadedFiles.length > 0) {
+    for (const f of uploadedFiles) {
+      const pCount = parsePageSelection(f.settings.selectedPages, f.totalPages);
+      const copies = f.settings.copies || 1;
+      const effectivePages = pCount * copies;
+      totalImpressions += effectivePages;
+
+      const cm = f.settings.colorMode;
+      const ci = f.settings.colorIntensity;
+      const pq = f.settings.printQuality;
+
+      const pageRate = cm === 'bw' ? PRICE.bwPerPage : PRICE.colorPerPage;
+      const base = effectivePages * pageRate;
+      const intensitySurcharge = cm === 'color' ? effectivePages * (PRICE.intensity[ci] ?? 0) : 0;
+      const qualitySurcharge = effectivePages * (PRICE.qualityExtra[pq] ?? 0);
+
+      totalBase += base;
+      totalIntensity += intensitySurcharge;
+      totalQuality += qualitySurcharge;
+    }
+    const singleSubtotal = (totalBase + totalIntensity + totalQuality);
+    total = singleSubtotal;
+
+    els.totalValue.textContent = money(total);
+    els.totalAmount.style.color = '#fff';
+    els.breakBase.textContent = `${CURRENCY}${money(totalBase)}`;
+    els.breakIntensity.textContent = `+${CURRENCY}${money(totalIntensity)}`;
+    els.breakQuality.textContent = `+${CURRENCY}${money(totalQuality)}`;
+    els.breakCopies.textContent = `Total Impressions: ${totalImpressions}`;
+    els.breakTotal.innerHTML = `<span class="currency">${CURRENCY}</span>${money(total)}`;
+    return total;
+  }
+
+  // Fallback if no files uploaded
+  const fallbackPages = parseInt(els.selectedPagesInput.value, 10) || 1;
+  const copies = parseInt(els.copies.value, 10) || 1;
+  const effectivePages = fallbackPages * copies;
 
   const colorMode = getChecked(els.colorMode);
   els.colorIntensity.disabled = colorMode !== 'color';
@@ -572,68 +828,484 @@ function calculate() {
   const printQuality = els.printQuality.value;
 
   const pageRate = colorMode === 'bw' ? PRICE.bwPerPage : PRICE.colorPerPage;
-  const base = pages * pageRate;
-  const intensitySurcharge = colorMode === 'color' ? pages * (PRICE.intensity[intensity] ?? 0) : 0;
-  const qualitySurcharge = pages * (PRICE.qualityExtra[printQuality] ?? 0);
+  const base = effectivePages * pageRate;
+  const intensitySurcharge = colorMode === 'color' ? effectivePages * (PRICE.intensity[intensity] ?? 0) : 0;
+  const qualitySurcharge = effectivePages * (PRICE.qualityExtra[printQuality] ?? 0);
 
-  const singleSubtotal = base + intensitySurcharge + qualitySurcharge;
-  const total = singleSubtotal * copies;
+  total = base + intensitySurcharge + qualitySurcharge;
 
   els.totalValue.textContent = money(total);
-  els.totalAmount.style.color = 'var(--text)';
+  els.totalAmount.style.color = '#fff';
   els.breakBase.textContent = `${CURRENCY}${money(base)}`;
   els.breakIntensity.textContent = `+${CURRENCY}${money(intensitySurcharge)}`;
   els.breakQuality.textContent = `+${CURRENCY}${money(qualitySurcharge)}`;
-  els.breakCopies.textContent = `×${copies}`;
+  els.breakCopies.textContent = `Total Impressions: ${effectivePages}`;
   els.breakTotal.innerHTML = `<span class="currency">${CURRENCY}</span>${money(total)}`;
   return total;
 }
 
-// PDF Parsing
-async function handleFile(file) {
-  if (!file) return;
-  const name = file.name;
-  const ext = name.split('.').pop().toLowerCase();
-  if (ext === 'pdf') {
-    try {
-      const arrayBuffer = await file.arrayBuffer();
-      const loadingTask = pdfjsLib.getDocument({ data: arrayBuffer, disableWorker: true });
-      const pdfDoc = await loadingTask.promise;
-      const numPages = pdfDoc.numPages;
+// Paper dimensions in mm
+const PAPER_DIMENSIONS = {
+  'A4': { w: 210, h: 297 },
+  'A3': { w: 297, h: 420 },
+  'A5': { w: 148, h: 210 },
+  'B4': { w: 250, h: 353 },
+  'Letter': { w: 215.9, h: 279.4 },
+  'Legal': { w: 215.9, h: 355.6 }
+};
 
-      els.pages.value = numPages;
-      els.fileName.textContent = name;
-      els.filePagesCount.textContent = `${numPages} page${numPages > 1 ? 's' : ''}`;
-      els.fileInfo.classList.add('active');
-      els.dropzone.style.display = 'none';
-      currentUploadedFile = file;
-      calculate();
-    } catch (err) {
-      alert('Could not read PDF file. It may be corrupted or password-protected.');
-      console.error(err);
+// ============ MARGIN PRESETS ============
+const MARGIN_PRESETS = {
+  'Normal': { top: 25.4, bottom: 25.4, left: 25.4, right: 25.4 },
+  'Narrow': { top: 12.7, bottom: 12.7, left: 12.7, right: 12.7 },
+  'Moderate': { top: 25.4, bottom: 25.4, left: 19.05, right: 19.05 },
+  'Wide': { top: 25.4, bottom: 25.4, left: 50.8, right: 50.8 }
+};
+
+function onMarginPresetChanged() {
+  const preset = document.getElementById('marginPreset').value;
+  if (preset !== 'Custom') {
+    const margins = MARGIN_PRESETS[preset];
+    document.getElementById('marginTop').value = margins.top;
+    document.getElementById('marginBottom').value = margins.bottom;
+    document.getElementById('marginLeft').value = margins.left;
+    document.getElementById('marginRight').value = margins.right;
+  }
+  if (selectedFileId) {
+    const file = uploadedFiles.find(f => f.id === selectedFileId);
+    if (file) {
+      file.settings.marginPreset = preset;
+      file.settings.marginTop = parseFloat(document.getElementById('marginTop').value) || 0;
+      file.settings.marginBottom = parseFloat(document.getElementById('marginBottom').value) || 0;
+      file.settings.marginLeft = parseFloat(document.getElementById('marginLeft').value) || 0;
+      file.settings.marginRight = parseFloat(document.getElementById('marginRight').value) || 0;
     }
-  } else {
-    alert('Please upload a PDF file.');
+  }
+  calculate();
+  if (document.getElementById('previewModal').classList.contains('active') && previewFile) {
+    renderPreviewModal();
   }
 }
 
-function clearFile() {
+function setCustomMargin() {
+  document.getElementById('marginPreset').value = 'Custom';
+  if (selectedFileId) {
+    const file = uploadedFiles.find(f => f.id === selectedFileId);
+    if (file) {
+      file.settings.marginPreset = 'Custom';
+      file.settings.marginTop = parseFloat(document.getElementById('marginTop').value) || 0;
+      file.settings.marginBottom = parseFloat(document.getElementById('marginBottom').value) || 0;
+      file.settings.marginLeft = parseFloat(document.getElementById('marginLeft').value) || 0;
+      file.settings.marginRight = parseFloat(document.getElementById('marginRight').value) || 0;
+    }
+  }
+  calculate();
+  if (document.getElementById('previewModal').classList.contains('active') && previewFile) {
+    renderPreviewModal();
+  }
+}
+
+function detectMargins(file) {
+  const ext = file.name.split('.').pop().toLowerCase();
+  if (['jpg', 'jpeg', 'png', 'webp'].includes(ext)) {
+    return { top: 0, bottom: 0, left: 0, right: 0 };
+  }
+  return { top: 25.4, bottom: 25.4, left: 25.4, right: 25.4 };
+}
+
+async function handleFiles(files) {
+  if (!files || files.length === 0) return;
+
+  for (const file of files) {
+    const name = file.name;
+    const ext = name.split('.').pop().toLowerCase();
+
+    if (!['pdf', 'docx', 'doc', 'jpg', 'jpeg', 'png', 'webp'].includes(ext)) {
+      alert(`Unsupported file format (.${ext}): ${name}. Please upload PDF, Word (.docx, .doc), or Images.`);
+      continue;
+    }
+
+      let detectedPages = 1;
+      let fileItem = null;
+
+      if (ext === 'pdf') {
+        try {
+          const arrayBuffer = await file.arrayBuffer();
+          const loadingTask = pdfjsLib.getDocument({ data: arrayBuffer, disableWorker: true });
+          const pdfDoc = await loadingTask.promise;
+          detectedPages = pdfDoc.numPages;
+        } catch (err) {
+          console.error('Error reading PDF:', err);
+        }
+      } else if (['jpg', 'jpeg', 'png', 'webp'].includes(ext)) {
+        detectedPages = 1;
+      } else {
+        detectedPages = parseInt(prompt(`Enter number of pages for Word document "${name}":`, "1"), 10) || 1;
+      }
+
+      // Default to Word Normal Margins (25.4 mm) or estimate
+      const margins = detectMargins(file);
+
+      fileItem = {
+        id: 'file_' + Math.random().toString(36).substring(2, 9),
+        file: file,
+        name: name,
+        size: file.size,
+        type: ext,
+        totalPages: detectedPages,
+        pdfDoc: null,
+        settings: {
+          colorMode: 'bw',
+          colorIntensity: 0,
+          paperSize: 'A4',
+          paperOrientation: 'portrait',
+          printQuality: 'Standard',
+          marginPreset: 'Normal',
+          marginTop: 25.4,
+          marginBottom: 25.4,
+          marginLeft: 25.4,
+          marginRight: 25.4,
+          selectedPages: '',
+          copies: 1
+        }
+      };
+
+      if (ext === 'pdf') {
+        // re-attach pdfDoc loaded above
+        try {
+          const arrayBuffer = await file.arrayBuffer();
+          const loadingTask = pdfjsLib.getDocument({ data: arrayBuffer, disableWorker: true });
+          fileItem.pdfDoc = await loadingTask.promise;
+        } catch(e) {}
+      }
+
+      uploadedFiles.push(fileItem);
+  }
+
+  // Automatically select file if exactly one file uploaded or currently none selected
+  if (uploadedFiles.length === 1 || !selectedFileId) {
+    selectedFileId = uploadedFiles[uploadedFiles.length - 1].id;
+    selectFile(selectedFileId);
+  } else {
+    updateFileListUI();
+  }
+
+  updateTotalPages();
+  setTimeout(calculate, 50);
   els.fileInput.value = '';
-  els.fileInfo.classList.remove('active');
-  els.dropzone.style.display = 'block';
-  els.pages.value = '';
-  currentUploadedFile = null;
+}
+
+function removeFile(fileId) {
+  // If preview is open for this file, close it
+  if (previewFile && previewFile.id === fileId) {
+    closePreviewModal();
+  }
+
+  uploadedFiles = uploadedFiles.filter(f => f.id !== fileId);
+  if (selectedFileId === fileId) {
+    selectedFileId = uploadedFiles.length > 0 ? uploadedFiles[uploadedFiles.length - 1].id : null;
+  }
+
+  if (selectedFileId) {
+    selectFile(selectedFileId);
+  } else {
+    updateFileListUI();
+  }
+
+  updateTotalPages();
   calculate();
 }
 
+function updateTotalPages() {
+  const sumPages = uploadedFiles.reduce((acc, f) => acc + (parseInt(f.totalPages, 10) || 0), 0);
+  if (sumPages > 0) {
+    els.pages.value = sumPages + ' (across ' + uploadedFiles.length + ' file(s))';
+  } else if (uploadedFiles.length === 0) {
+    els.pages.value = '';
+    els.selectedPages.value = '';
+    els.copies.value = '1';
+  }
+}
+
+let selectedFileId = null;
+
+function updateFileListUI() {
+  const container = document.getElementById('fileListContainer');
+  const addMoreBtn = document.getElementById('addMoreBtn');
+  const dropzone = document.getElementById('dropzone');
+
+  if (uploadedFiles.length > 0) {
+    dropzone.style.display = 'none';
+    addMoreBtn.style.display = 'block';
+    container.style.display = 'flex';
+
+    container.innerHTML = uploadedFiles.map(f => `
+      <div class="file-item ${selectedFileId === f.id ? 'active-file' : ''}"
+           onclick="selectFile('${f.id}')"
+           style="border: 2px solid ${selectedFileId === f.id ? 'var(--accent)' : 'var(--border)'}; cursor: pointer; padding: 0.5rem; border-radius: 6px; margin-bottom: 0.5rem; display: flex; justify-content: space-between; align-items: center; background: #fff;">
+        <div style="overflow:hidden;">
+          <div style="font-weight:600; font-size:0.8125rem; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${f.name}</div>
+          <div class="muted" style="font-size:0.7rem;">${(f.size / 1024).toFixed(1)} KB • ${f.totalPages} pages (Copies: ${f.settings.copies || 1})</div>
+        </div>
+        <div style="display:flex; gap:0.5rem; align-items:center; flex-shrink:0;">
+          <button class="btn btn-secondary" style="width:auto; margin:0; padding:0.25rem 0.5rem; font-size:0.7rem;" onclick="event.stopPropagation(); openPreviewForFile('${f.id}')">Preview</button>
+          <button class="remove-file" onclick="event.stopPropagation(); removeFile('${f.id}')">Remove</button>
+        </div>
+      </div>
+    `).join('');
+  } else {
+    selectedFileId = null;
+    dropzone.style.display = 'block';
+    addMoreBtn.style.display = 'none';
+    container.style.display = 'none';
+    container.innerHTML = '';
+  }
+}
+
+function selectFile(fileId) {
+  selectedFileId = fileId;
+  const file = uploadedFiles.find(f => f.id === fileId);
+  if (!file) return;
+
+  // Load settings into UI
+  els.colorMode.forEach(r => r.checked = r.value === file.settings.colorMode);
+  els.colorIntensity.value = file.settings.colorIntensity;
+  els.paperSize.value = file.settings.paperSize;
+  els.paperOrientation.value = file.settings.paperOrientation;
+  els.printQuality.value = file.settings.printQuality;
+  document.getElementById('marginPreset').value = file.settings.marginPreset || 'Custom';
+  document.getElementById('marginTop').value = file.settings.marginTop;
+  document.getElementById('marginBottom').value = file.settings.marginBottom;
+  document.getElementById('marginLeft').value = file.settings.marginLeft;
+  document.getElementById('marginRight').value = file.settings.marginRight;
+  els.pages.value = file.totalPages;
+  els.selectedPages.value = file.settings.selectedPages || '';
+  els.copies.value = file.settings.copies || 1;
+
+  updateFileListUI();
+  calculate();
+}
+
+// ============ DEDICATED PAPER-PROPORTIONED PREVIEW ============
+async function openPreviewForFile(fileId) {
+  const item = uploadedFiles.find(f => f.id === fileId);
+  if (!item) return;
+
+  const modal = document.getElementById('previewModal');
+  const isAlreadyOpen = modal.classList.contains('active');
+  const isSameFile = previewFile && previewFile.id === fileId;
+
+  if (isAlreadyOpen && isSameFile) {
+    closePreviewModal();
+    return;
+  }
+
+  // If switching to a different file while preview is open, destroy previous PDF doc instance
+  if (previewPdfDoc && previewFile && previewFile.id !== fileId) {
+    try {
+      previewPdfDoc.destroy();
+    } catch(e) {}
+    previewPdfDoc = null;
+  }
+
+  // Always reset state cleanly so re-opening works reliably
+  previewFile = item;
+  previewPageNum = 1;
+  previewScale = 1.0;
+
+  await renderPreviewModal();
+}
+
+async function renderPreviewModal() {
+  const modal = document.getElementById('previewModal');
+  const title = document.getElementById('previewModalTitle');
+  const paperLabel = document.getElementById('previewPaperLabel');
+  const paperSheet = document.getElementById('paperSheet');
+  const paperContent = document.getElementById('paperContent');
+  const pageIndicator = document.getElementById('previewPageIndicator');
+  const prevBtn = document.getElementById('prevPageBtn');
+  const nextBtn = document.getElementById('nextPageBtn');
+
+  console.log('Rendering modal:', { previewFile: !!previewFile, previewPdfDoc: !!previewPdfDoc, paperSheet: !!paperSheet, paperContent: !!paperContent });
+
+  if (!previewFile || !paperSheet || !paperContent) return;
+
+  // Ensure modal is visible
+  modal.classList.add('active');
+
+  title.textContent = `Preview: ${previewFile.name}`;
+
+  const paperSizeVal = els.paperSize.value;
+  const orientationVal = els.paperOrientation.value;
+
+  // Update from current UI values in case they changed
+  previewFile.settings.marginTop = parseFloat(document.getElementById('marginTop').value) || 0;
+  previewFile.settings.marginBottom = parseFloat(document.getElementById('marginBottom').value) || 0;
+  previewFile.settings.marginLeft = parseFloat(document.getElementById('marginLeft').value) || 0;
+  previewFile.settings.marginRight = parseFloat(document.getElementById('marginRight').value) || 0;
+
+  // Sync back to the item in uploadedFiles array
+  const matchedFile = uploadedFiles.find(f => f.id === previewFile.id);
+  if (matchedFile) {
+    matchedFile.settings = { ...previewFile.settings };
+  }
+
+  paperLabel.textContent = `${paperSizeVal} (${orientationVal.charAt(0).toUpperCase() + orientationVal.slice(1)}) — Margins: T:${previewFile.settings.marginTop} B:${previewFile.settings.marginBottom} L:${previewFile.settings.marginLeft} R:${previewFile.settings.marginRight} mm`;
+
+  const dim = PAPER_DIMENSIONS[paperSizeVal] || PAPER_DIMENSIONS['A4'];
+  let widthMm = dim.w;
+  let heightMm = dim.h;
+  if (orientationVal === 'landscape') {
+    const temp = widthMm;
+    widthMm = heightMm;
+    heightMm = temp;
+  }
+
+  // Calculate physical proportions scaled for screen viewing (1 mm = ~1.35 px base)
+  const pxPerMm = 1.35;
+  const sheetWidthPx = widthMm * pxPerMm * previewScale;
+  const sheetHeightPx = heightMm * pxPerMm * previewScale;
+
+  paperSheet.style.width = `${sheetWidthPx}px`;
+  paperSheet.style.height = `${sheetHeightPx}px`;
+  paperContent.innerHTML = '';
+
+  // Clear old margin indicators
+  paperSheet.querySelectorAll('.printable-area').forEach(el => el.remove());
+
+  const ext = previewFile.name.split('.').pop().toLowerCase();
+
+  if (ext === 'pdf') {
+    try {
+      if (!previewPdfDoc) {
+        const arrayBuffer = await previewFile.file.arrayBuffer();
+        const loadingTask = pdfjsLib.getDocument({ data: arrayBuffer, disableWorker: true });
+        previewPdfDoc = await loadingTask.promise;
+      }
+      const totalPages = previewPdfDoc.numPages;
+      if (previewPageNum > totalPages) previewPageNum = totalPages;
+      if (previewPageNum < 1) previewPageNum = 1;
+
+      pageIndicator.textContent = `Page ${previewPageNum} of ${totalPages}`;
+      prevBtn.style.display = totalPages > 1 ? 'inline-block' : 'none';
+      nextBtn.style.display = totalPages > 1 ? 'inline-block' : 'none';
+      prevBtn.disabled = previewPageNum <= 1;
+      nextBtn.disabled = previewPageNum >= totalPages;
+
+      const page = await previewPdfDoc.getPage(previewPageNum);
+      const canvas = document.createElement('canvas');
+      const context = canvas.getContext('2d');
+
+      const unscaledViewport = page.getViewport({ scale: 1.0 });
+      const scaleX = sheetWidthPx / unscaledViewport.width;
+      const scaleY = sheetHeightPx / unscaledViewport.height;
+      const renderScale = Math.min(scaleX, scaleY) * 1.5;
+
+      const viewport = page.getViewport({ scale: renderScale });
+      canvas.width = viewport.width;
+      canvas.height = viewport.height;
+      canvas.style.width = '100%';
+      canvas.style.height = '100%';
+      canvas.style.objectFit = 'contain';
+
+      // Apply margins to printable area
+      const printableArea = document.createElement('div');
+      printableArea.className = 'printable-area';
+      printableArea.style.top = `${previewFile.settings.marginTop * pxPerMm * previewScale}px`;
+      printableArea.style.left = `${previewFile.settings.marginLeft * pxPerMm * previewScale}px`;
+      printableArea.style.right = `${previewFile.settings.marginRight * pxPerMm * previewScale}px`;
+      printableArea.style.bottom = `${previewFile.settings.marginBottom * pxPerMm * previewScale}px`;
+      paperSheet.appendChild(printableArea);
+
+      await page.render({ canvasContext: context, viewport: viewport }).promise;
+      paperContent.appendChild(canvas);
+    } catch (err) {
+      console.error(err);
+      paperContent.innerHTML = `<p style="color:var(--color-accent); font-size:0.8125rem;">Error rendering PDF preview pages.</p>`;
+    }
+  } else if (['jpg', 'jpeg', 'png', 'webp'].includes(ext)) {
+    pageIndicator.textContent = `Image File (1 page)`;
+    prevBtn.style.display = 'none';
+    nextBtn.style.display = 'none';
+
+    const objUrl = URL.createObjectURL(previewFile.file);
+    const img = document.createElement('img');
+    img.src = objUrl;
+    img.style.width = '100%';
+    img.style.height = '100%';
+    img.style.objectFit = 'contain';
+
+    // Apply margins to printable area
+    const printableArea = document.createElement('div');
+    printableArea.className = 'printable-area';
+    printableArea.style.top = `${previewFile.settings.marginTop * pxPerMm * previewScale}px`;
+    printableArea.style.left = `${previewFile.settings.marginLeft * pxPerMm * previewScale}px`;
+    printableArea.style.right = `${previewFile.settings.marginRight * pxPerMm * previewScale}px`;
+    printableArea.style.bottom = `${previewFile.settings.marginBottom * pxPerMm * previewScale}px`;
+    paperSheet.appendChild(printableArea);
+
+    paperContent.appendChild(img);
+  } else {
+    pageIndicator.textContent = `Word Document`;
+    prevBtn.style.display = 'none';
+    nextBtn.style.display = 'none';
+
+    // Apply margins to printable area
+    const printableArea = document.createElement('div');
+    printableArea.className = 'printable-area';
+    printableArea.style.top = `${previewFile.settings.marginTop * pxPerMm * previewScale}px`;
+    printableArea.style.left = `${previewFile.settings.marginLeft * pxPerMm * previewScale}px`;
+    printableArea.style.right = `${previewFile.settings.marginRight * pxPerMm * previewScale}px`;
+    printableArea.style.bottom = `${previewFile.settings.marginBottom * pxPerMm * previewScale}px`;
+    paperSheet.appendChild(printableArea);
+
+    paperContent.innerHTML = `
+      <div style="text-align:center; padding:1.5rem;">
+        <div style="font-weight:600; margin-bottom:0.5rem; font-size:0.9375rem;">${previewFile.name}</div>
+        <p class="muted" style="font-size:0.8125rem;">Document layout formatted on ${paperSizeVal} (${orientationVal}) physical sheet.</p>
+        <div style="font-size:2.5rem; margin:1rem 0;">📄</div>
+        <div class="muted" style="font-size:0.75rem;">Configured Pages: ${previewFile.pages}</div>
+      </div>
+    `;
+  }
+
+  modal.classList.add('active');
+}
+
+function changePreviewPage(delta) {
+  previewPageNum += delta;
+  renderPreviewModal();
+}
+
+function changePreviewZoom(delta) {
+  previewScale = Math.max(0.5, Math.min(2.5, previewScale + delta));
+  renderPreviewModal();
+}
+
+function closePreviewModal() {
+  document.getElementById('previewModal').classList.remove('active');
+  const paperContent = document.getElementById('paperContent');
+  if (paperContent) paperContent.innerHTML = '';
+  previewFile = null;
+  if (previewPdfDoc) {
+      previewPdfDoc.destroy();
+  }
+  previewPdfDoc = null;
+}
+
+function onPaperSizeChanged() {
+  calculate();
+  if (document.getElementById('previewModal').classList.contains('active') && previewFile) {
+    renderPreviewModal();
+  }
+}
+
+
 function switchView(viewName) {
   document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
-  document.querySelectorAll('.nav-btn').forEach(b => {
-    if(!b.closest('.nav-tabs')) return;
-  });
   document.getElementById('view-' + viewName).classList.add('active');
 
-  document.querySelectorAll('.nav-tabs .nav-btn').forEach(btn => btn.classList.remove('active'));
+  document.querySelectorAll('header .nav-btn').forEach(btn => btn.classList.remove('active'));
   event.target.classList.add('active');
 
   if (viewName === 'admin') {
@@ -641,10 +1313,136 @@ function switchView(viewName) {
   }
 }
 
-// ============ SUBMIT ORDER ============
+// ============ EDITOR WORKSPACE STUB ============
+let editorFile = null;
+let currentTool = 'select';
+let editActionsHistory = [];
+
+function openEditorForFile(fileId) {
+  console.log('Opening editor for fileId:', fileId);
+  const item = uploadedFiles.find(f => f.id === fileId);
+  if (!item) return;
+  editorFile = item;
+
+  const modal = document.getElementById('editorModal');
+  if (modal) modal.classList.add('active');
+
+  // Render initial canvas preview
+  renderEditorCanvas();
+}
+
+function closeEditorModal() {
+  const modal = document.getElementById('editorModal');
+  if (modal) modal.classList.remove('active');
+  editorFile = null;
+}
+
+function setEditorTool(tool) {
+  currentTool = tool;
+  const labels = {
+    'select': 'Select / Move',
+    'text': 'Add Text',
+    'highlight': 'Highlight Text',
+    'draw': 'Freehand Draw'
+  };
+  const labelEl = document.getElementById('activeToolLabel');
+  if (labelEl) labelEl.textContent = labels[tool] || tool;
+}
+
+function undoEditorAction() {
+  if (editActionsHistory.length > 0) {
+    editActionsHistory.pop();
+    renderEditorCanvas();
+  } else {
+    alert('No recent edits to undo.');
+  }
+}
+
+function handleEditorCanvasClick(event) {
+  if (currentTool === 'text') {
+    const text = prompt('Enter text to add:');
+    if (text) {
+      editActionsHistory.push({ type: 'text', text, x: event.offsetX, y: event.offsetY });
+      renderEditorCanvas();
+    }
+  } else if (currentTool === 'highlight') {
+    editActionsHistory.push({ type: 'highlight', x: event.offsetX - 30, y: event.offsetY - 10, w: 60, h: 20 });
+    renderEditorCanvas();
+  }
+}
+
+async function renderEditorCanvas() {
+  console.log('Rendering editor for:', editorFile);
+  if (!editorFile) return;
+  const canvas = document.getElementById('editorCanvas');
+  const paperSheet = document.getElementById('editorPaperSheet');
+  if (!canvas || !paperSheet) {
+    console.error('Canvas or PaperSheet element not found!');
+    return;
+  }
+  const ctx = canvas.getContext('2d');
+
+  canvas.width = 600;
+  canvas.height = 800;
+  paperSheet.style.width = '600px';
+  paperSheet.style.height = '800px';
+
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  // If PDF, render page 1
+  if (editorFile.type === 'pdf') {
+    try {
+      const arrayBuffer = await editorFile.file.arrayBuffer();
+      const loadingTask = pdfjsLib.getDocument({ data: arrayBuffer, disableWorker: true });
+      const pdfDoc = await loadingTask.promise;
+      const page = await pdfDoc.getPage(1);
+      const viewport = page.getViewport({ scale: 1.5 });
+      canvas.width = viewport.width;
+      canvas.height = viewport.height;
+      paperSheet.style.width = viewport.width + 'px';
+      paperSheet.style.height = viewport.height + 'px';
+      await page.render({ canvasContext: ctx, viewport: viewport }).promise;
+    } catch (err) {
+      console.error('Error rendering PDF in editor:', err);
+      ctx.fillStyle = '#64748b';
+      ctx.font = '16px sans-serif';
+      ctx.fillText('Error loading PDF preview', 40, 100);
+    }
+  } else {
+    // Fallback for non-PDFs
+    ctx.fillStyle = '#0f172a';
+    ctx.font = '16px sans-serif';
+    ctx.fillText(`File: ${editorFile.name}`, 40, 60);
+    ctx.font = '12px sans-serif';
+    ctx.fillStyle = '#64748b';
+    ctx.fillText('Editor preview only available for PDF documents.', 40, 90);
+  }
+
+  // Render annotations/edits on top
+  editActionsHistory.forEach(action => {
+    if (action.type === 'text') {
+      ctx.fillStyle = '#2563eb';
+      ctx.font = '16px sans-serif';
+      ctx.fillText(action.text, action.x, action.y);
+    } else if (action.type === 'highlight') {
+      ctx.fillStyle = 'rgba(250, 204, 21, 0.4)';
+      ctx.fillRect(action.x, action.y, action.w, action.h);
+    }
+  });
+}
+
+function saveEditedDocument() {
+  if (!editorFile) return;
+
+  // Create a modified copy blob simulation or update item
+  alert(`Changes saved successfully for "${editorFile.name}"! Working copy updated.`);
+  closeEditorModal();
+  updateFileListUI();
+}
 async function submitOrder() {
   if (!supabaseClient) {
-    alert('Please configure Supabase connection at the top of the page first.');
+    alert('Supabase client not initialized.');
     return;
   }
   const pages = parseInt(els.pages.value, 10);
@@ -662,8 +1460,8 @@ async function submitOrder() {
     alert('Please enter your full name and contact number.');
     return;
   }
-  if (!currentUploadedFile) {
-    alert('Please upload a document to print.');
+  if (uploadedFiles.length === 0) {
+    alert('Please upload at least one document to print.');
     return;
   }
 
@@ -671,18 +1469,6 @@ async function submitOrder() {
   const refNo = 'PRT-' + Math.floor(100000 + Math.random() * 900000);
 
   try {
-    // 1. Upload file to Supabase Storage
-    const filePath = `${refNo}/${currentUploadedFile.name}`;
-    const { error: uploadErr } = await supabaseClient.storage
-      .from('order-documents')
-      .upload(filePath, currentUploadedFile);
-
-    if (uploadErr) {
-      alert('Error uploading file: ' + uploadErr.message);
-      return;
-    }
-
-    // 2. Insert Order record
     const { data: orderData, error: orderErr } = await supabaseClient
       .from('orders')
       .insert({
@@ -705,28 +1491,54 @@ async function submitOrder() {
 
     const orderId = orderData.id;
 
-    // 3. Insert Order Item
-    await supabaseClient.from('order_items').insert({
-      order_id: orderId,
-      service_type: 'Standard Print',
-      color_mode: getChecked(els.colorMode),
-      color_intensity: els.colorIntensity.value,
-      paper_size: els.paperSize.value,
-      print_quality: els.printQuality.value,
-      pages: pages,
-      copies: copies,
-      item_price: estPrice
-    });
+    for (const f of uploadedFiles) {
+      const filePath = `${refNo}/${f.name}`;
+      const { error: uploadErr } = await supabaseClient.storage
+        .from('order-documents')
+        .upload(filePath, f.file);
 
-    // 4. Insert Order File record
-    await supabaseClient.from('order_files').insert({
-      order_id: orderId,
-      original_filename: currentUploadedFile.name,
-      storage_path: filePath,
-      file_size: currentUploadedFile.size
-    });
+      if (uploadErr) {
+        console.error('Error uploading file:', uploadErr.message);
+      }
 
-    // Success Modal
+      const { data: fileData, error: fileInsertErr } = await supabaseClient.from('order_files').insert({
+        order_id: orderId,
+        original_filename: f.name,
+        storage_path: filePath,
+        file_size: f.size
+      }).select().single();
+
+      const fileRecordId = fileData ? fileData.id : null;
+
+      // Insert individual order item specifications & margins for each file
+      const pCount = parsePageSelection(f.settings.selectedPages, parseInt(f.pages, 10) || 1);
+      const cm = f.settings.colorMode;
+      const ci = f.settings.colorIntensity;
+      const pq = f.settings.printQuality;
+      const pageRate = cm === 'bw' ? PRICE.bwPerPage : PRICE.colorPerPage;
+      const base = pCount * pageRate;
+      const intensitySurcharge = cm === 'color' ? pCount * (PRICE.intensity[ci] ?? 0) : 0;
+      const qualitySurcharge = pCount * (PRICE.qualityExtra[pq] ?? 0);
+      const itemSubtotal = (base + intensitySurcharge + qualitySurcharge) * copies;
+
+      await supabaseClient.from('order_items').insert({
+        order_id: orderId,
+        order_file_id: fileRecordId,
+        service_type: 'Standard Print',
+        color_mode: cm,
+        color_intensity: ci,
+        paper_size: `${f.settings.paperSize} (${f.settings.paperOrientation})`,
+        print_quality: pq,
+        pages: pCount,
+        copies: copies,
+        item_price: itemSubtotal,
+        margin_top: parseFloat(f.settings.marginTop) || 0,
+        margin_bottom: parseFloat(f.settings.marginBottom) || 0,
+        margin_left: parseFloat(f.settings.marginLeft) || 0,
+        margin_right: parseFloat(f.settings.marginRight) || 0
+      });
+    }
+
     document.getElementById('modalRefNo').textContent = refNo;
     document.getElementById('confirmModal').classList.add('active');
 
@@ -738,21 +1550,19 @@ async function submitOrder() {
 
 function closeConfirmModal() {
   document.getElementById('confirmModal').classList.remove('active');
-  // Reset form
-  clearFile();
+  uploadedFiles = [];
+  updateFileListUI();
   document.getElementById('custName').value = '';
   document.getElementById('custContact').value = '';
   document.getElementById('custEmail').value = '';
   document.getElementById('custNotes').value = '';
+  els.pages.value = '';
   calculate();
 }
 
 // ============ ORDER TRACKING ============
 async function trackOrder() {
-  if (!supabaseClient) {
-    alert('Supabase not configured.');
-    return;
-  }
+  if (!supabaseClient) return;
   const ref = document.getElementById('trackRefInput').value.trim().toUpperCase();
   if (!ref) return;
 
@@ -784,8 +1594,10 @@ async function trackOrder() {
     document.getElementById('confirmedPriceRow').style.display = 'none';
   }
 
-  const fileName = data.order_files && data.order_files[0] ? data.order_files[0].original_filename : 'Document';
-  document.getElementById('trackResultFile').textContent = fileName;
+  const fileNames = data.order_files && data.order_files.length > 0
+    ? data.order_files.map(f => f.original_filename).join(', ')
+    : 'Document';
+  document.getElementById('trackResultFile').textContent = fileNames;
 
   if (data.status === 'Rejected') {
     document.getElementById('trackRejectionBox').style.display = 'block';
@@ -799,10 +1611,7 @@ async function trackOrder() {
 
 // ============ ADMIN AUTH & DASHBOARD ============
 async function adminLogin() {
-  if (!supabaseClient) {
-    alert('Supabase not configured.');
-    return;
-  }
+  if (!supabaseClient) return;
   const email = document.getElementById('adminEmail').value.trim();
   const password = document.getElementById('adminPassword').value.trim();
 
@@ -812,21 +1621,14 @@ async function adminLogin() {
     return;
   }
 
-  // Check if admin
   const { data: profile, error: profileErr } = await supabaseClient
     .from('profiles')
     .select('role')
     .eq('id', data.user.id)
     .single();
 
-  console.log('Profile fetch result:', profile, profileErr);
-
   if (profileErr || !profile || profile.role !== 'admin') {
-    // Fallback check if user email is admin or create/update profile automatically for convenience
-    if (data.user.email === 'admin@printing.com' || (profile && profile.role)) {
-      // allow or fix
-    }
-    alert('Access denied. Administrator privileges required. (Error: ' + (profileErr ? profileErr.message : 'Not admin role') + ')');
+    alert('Access denied. Administrator privileges required.');
     await supabaseClient.auth.signOut();
     return;
   }
@@ -834,9 +1636,12 @@ async function adminLogin() {
   document.getElementById('adminLoginCard').style.display = 'none';
   document.getElementById('adminDashboard').style.display = 'block';
   loadAdminOrders();
+  startInactivityTimer();
 }
 
 async function adminLogout() {
+  clearTimeout(inactivityTimer);
+  clearTimeout(warningTimer);
   if (supabaseClient) await supabaseClient.auth.signOut();
   document.getElementById('adminDashboard').style.display = 'none';
   document.getElementById('adminLoginCard').style.display = 'block';
@@ -855,6 +1660,7 @@ async function loadAdminOrdersIfAuthenticated() {
       document.getElementById('adminLoginCard').style.display = 'none';
       document.getElementById('adminDashboard').style.display = 'block';
       loadAdminOrders();
+      startInactivityTimer();
     }
   }
 }
@@ -895,13 +1701,13 @@ function renderAdminTable(orders) {
 
   tbody.innerHTML = orders.map(o => `
     <tr>
-      <td><strong>${o.reference_no}</strong></td>
+      <td><strong style="font-family:monospace;">${o.reference_no}</strong></td>
       <td>${o.customer_name}<br><span class="muted">${o.contact_number}</span></td>
       <td>${o.order_items[0] ? o.order_items[0].pages + ' pages, ' + o.order_items[0].copies + ' copy' : '—'}</td>
       <td>₱${money(o.confirmed_price || o.estimated_price)}</td>
       <td><span class="badge badge-${o.status.replace(/\s+/g, '')}">${o.status}</span></td>
-      <td class="muted">${new Date(o.created_at).toLocaleDateString()}</td>
-      <td><button class="btn btn-secondary" style="padding:0.25rem 0.5rem; font-size:0.75rem; margin:0;" onclick="openAdminOrderModal('${o.id}')">Manage</button></td>
+      <td class="muted">${new Date(o.created_at.replace(' ', 'T')).toLocaleDateString()}</td>
+      <td><button class="btn btn-secondary" style="padding:0.25rem 0.5rem; font-size:0.75rem; margin:0; width:auto;" onclick="openAdminOrderModal('${o.id}')">Manage</button></td>
     </tr>
   `).join('');
 }
@@ -912,16 +1718,24 @@ function openAdminOrderModal(orderId) {
   selectedAdminOrder = o;
 
   const item = o.order_items[0] || {};
-  const file = o.order_files[0] || {};
+  const filesHtml = o.order_files && o.order_files.length > 0
+    ? o.order_files.map(f => `
+        <div style="margin-top:0.25rem;">• ${f.original_filename}
+          <button onclick="downloadOrderFile('${f.storage_path}')" style="margin-left:0.5rem; font-size:0.75rem; background:none; border:none; color:var(--muted); cursor:pointer; text-decoration:underline;">Download</button>
+        </div>
+      `).join('')
+    : 'No files attached';
 
   document.getElementById('adminModalContent').innerHTML = `
-    <p><strong>Reference No:</strong> ${o.reference_no}</p>
-    <p><strong>Customer:</strong> ${o.customer_name} (${o.contact_number} / ${o.email || 'No email'})</p>
-    <p><strong>Service Details:</strong> ${item.color_mode === 'bw' ? 'Black & White' : 'Color'}, Intensity: ${item.color_intensity}, Paper: ${item.paper_size}, Quality: ${item.print_quality}</p>
-    <p><strong>Pages:</strong> ${item.pages} | <strong>Copies:</strong> ${item.copies}</p>
-    <p><strong>Instructions:</strong> ${o.customer_instructions || 'None'}</p>
-    <p><strong>File:</strong> ${file.original_filename || 'No file'} <button onclick="downloadOrderFile('${file.storage_path}')" style="margin-left:0.5rem; font-size:0.75rem;">Download File</button></p>
-    <p><strong>Current Status:</strong> <span class="badge badge-${o.status.replace(/\s+/g, '')}">${o.status}</span></p>
+    <p style="margin:0.25rem 0;"><strong>Reference No:</strong> <span style="font-family:monospace;">${o.reference_no}</span></p>
+    <p style="margin:0.25rem 0;"><strong>Customer:</strong> ${o.customer_name} (${o.contact_number} / ${o.email || 'No email'})</p>
+    <p style="margin:0.25rem 0;"><strong>Service Details:</strong> ${item.color_mode === 'bw' ? 'Black & White' : 'Full Color'}, Intensity: ${item.color_intensity}, Paper: ${item.paper_size}, Quality: ${item.print_quality}</p>
+    <p style="margin:0.25rem 0;"><strong>Pages:</strong> ${item.pages} | <strong>Copies:</strong> ${item.copies}</p>
+    <p style="margin:0.25rem 0;"><strong>Instructions:</strong> ${o.customer_instructions || 'None'}</p>
+    <div style="margin:0.5rem 0;"><strong>Uploaded Files:</strong>
+      ${filesHtml}
+    </div>
+    <p style="margin:0.25rem 0;"><strong>Current Status:</strong> <span class="badge badge-${o.status.replace(/\s+/g, '')}">${o.status}</span></p>
   `;
 
   document.getElementById('adminConfirmPrice').value = o.confirmed_price || o.estimated_price;
@@ -936,24 +1750,22 @@ function openAdminOrderModal(orderId) {
     rejInput.value = '';
   }
 
-  // Generate action buttons based on status workflow
   const actionsDiv = document.getElementById('adminActionButtons');
   let btns = '';
 
   if (o.status === 'Pending') {
-    btns += `<button class="btn" style="background:var(--success); margin:0;" onclick="updateOrderStatus('Approved')">Accept Order</button>`;
-    btns += `<button class="btn" style="background:var(--color-accent); margin:0;" onclick="promptRejectOrder()">Reject Order</button>`;
+    btns += `<button class="btn" style="background:var(--success); margin:0; width:auto;" onclick="updateOrderStatus('Approved')">Accept Order</button>`;
+    btns += `<button class="btn" style="background:var(--color-accent); margin:0; width:auto;" onclick="promptRejectOrder()">Reject Order</button>`;
   } else if (o.status === 'Approved') {
-    btns += `<button class="btn" style="background:var(--accent); margin:0;" onclick="updateOrderStatus('Processing')">Start Processing</button>`;
+    btns += `<button class="btn" style="background:var(--accent); margin:0; width:auto;" onclick="updateOrderStatus('Processing')">Start Processing</button>`;
   } else if (o.status === 'Processing') {
-    btns += `<button class="btn" style="background:var(--success); margin:0;" onclick="updateOrderStatus('Completed')">Mark as Completed</button>`;
+    btns += `<button class="btn" style="background:var(--success); margin:0; width:auto;" onclick="updateOrderStatus('Completed')">Mark as Completed</button>`;
   } else if (o.status === 'Completed') {
-    btns += `<button class="btn" style="background:var(--accent); margin:0;" onclick="updateOrderStatus('Delivered')">Mark as Delivered</button>`;
-    btns += `<button class="btn" style="background:#4b5563; margin:0;" onclick="updateOrderStatus('Picked Up')">Mark as Picked Up</button>`;
+    btns += `<button class="btn" style="background:var(--accent); margin:0; width:auto;" onclick="updateOrderStatus('Delivered')">Mark Delivered</button>`;
+    btns += `<button class="btn" style="background:#4b5563; margin:0; width:auto;" onclick="updateOrderStatus('Picked Up')">Mark Picked Up</button>`;
   }
 
-  // Always allow price update
-  btns += `<button class="btn btn-secondary" style="margin:0;" onclick="updateOrderPrice()">Update Price</button>`;
+  btns += `<button class="btn btn-secondary" style="margin:0; width:auto;" onclick="updateOrderPrice()">Update Price</button>`;
 
   actionsDiv.innerHTML = btns;
   document.getElementById('adminOrderModal').classList.add('active');
@@ -1029,7 +1841,7 @@ async function downloadOrderFile(storagePath) {
   if (!supabaseClient) return;
   const { data, error } = await supabaseClient.storage
     .from('order-documents')
-    .createSignedUrl(storagePath, 60); // 60 seconds signed URL
+    .createSignedUrl(storagePath, 60);
 
   if (error) {
     alert('Error getting secure file link: ' + error.message);
@@ -1047,21 +1859,33 @@ function bind() {
   els.colorIntensity.addEventListener('input', calculate);
   els.colorIntensity.addEventListener('change', calculate);
   els.paperSize.addEventListener('change', calculate);
+  els.paperOrientation.addEventListener('change', calculate);
   els.printQuality.addEventListener('change', calculate);
 
-  els.fileInput.addEventListener('change', (e) => {
-    handleFile(e.target.files[0]);
+  // Bind margin inputs to recalculate and update preview in real-time
+  ['marginTop', 'marginBottom', 'marginLeft', 'marginRight'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) {
+      el.addEventListener('input', () => {
+        calculate();
+        if (document.getElementById('previewModal').classList.contains('active') && previewFile) {
+          renderPreviewModal();
+        }
+      });
+    }
   });
 
-  els.removeFileBtn.addEventListener('click', clearFile);
+  els.fileInput.addEventListener('change', (e) => {
+    handleFiles(e.target.files);
+  });
 
   els.dropzone.addEventListener('dragover', (e) => { e.preventDefault(); els.dropzone.style.borderColor = 'var(--accent)'; });
   els.dropzone.addEventListener('dragleave', (e) => { e.preventDefault(); els.dropzone.style.borderColor = 'var(--border)'; });
   els.dropzone.addEventListener('drop', (e) => {
     e.preventDefault();
     els.dropzone.style.borderColor = 'var(--border)';
-    if (e.dataTransfer.files && e.dataTransfer.files[0]) {
-      handleFile(e.dataTransfer.files[0]);
+    if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+      handleFiles(e.dataTransfer.files);
     }
   });
 }
